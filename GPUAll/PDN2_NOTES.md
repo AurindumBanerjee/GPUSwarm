@@ -9,6 +9,8 @@ The limit of 1e-6 is ~5x above that, and far below the ~3e-5 that cond x machine
 Consequence: on PDN 2 the exact arms are exact only to ~1e-7, so a placement that is a near-tie can rank differently from the CPU run and the trajectories may diverge.
 Trajectory identity versus CPU numpy is therefore reported for PDN 2 as measured, not assumed.
 
+Audit of the finished study (2026-12-03): the 1e-6 limit gates random placements only. Re-scoring the 432 stored PDN 2 placements with CPU numpy gives a ranked-band cost error of at most 4e-8 (success flags all agree), but up to 1.1e-5 in the non-ranked bands, because optimised placements sit near resonances where the matrix is worse conditioned. Of 32 paired runs, 17 are trajectory-identical to `gpu_numpy`; the others diverge at the first or second capacitor count.
+
 ## Why PDN 2 is ill-conditioned (measured with CPU numpy on `PSO_PCB28/Data/y_pcb28.mat`, 28 ports, 2828 frequencies)
 | | PDN 1 | PDN 2 | PDN 3 |
 |---|---|---|---|
