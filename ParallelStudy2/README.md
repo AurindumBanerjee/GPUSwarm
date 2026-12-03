@@ -11,7 +11,7 @@ Same as `../ParallelStudy` for the 28-port full-board PDN (`numpy`, `solve`, `sm
 A run stops at the first stage that reaches the target, so every run that hit within 14 caps in study 1 must reproduce exactly (control); only previously missed runs (and runs that hit at exactly 14) can go further.
 
 ## Result (`compare_report.txt`)
-128 runs compared; of 111 controls all 111 reproduced exactly (same evaluations, caps, peak); of 17 runs that missed in study 1, 12 now reach the target with 15-26 capacitors.
+First lines of the report: 128 runs compared; controls 111, all 111 reproduced; previously missed 17, of which 12 now hit. (Capacitor counts of the extra hits are listed run by run in `compare_report.txt`; not summarised here.)
 
 ## Status
-Finished. Code kept as it ran.
+`compare_report.txt` was last changed in the commit of 2026-10-26. Whether anything is still running was not checked. Code is kept as it ran.

@@ -23,12 +23,13 @@ and plots. Raw outputs and data (`*.mat`) are not tracked.
 | `VectorFitting/` | vector fitting of PDN/decap impedances (pole extraction, decap classification by SRF) |
 | `experiments/` | first layout of the six GPU reformulation experiments (superseded by `GPUExperiments/`, kept for reference) |
 | `GPUExperiments/` | current code of the GPU speed-up experiments: round 1 (`exp00`..`exp07`) and `round2/` (speed, search quality, validation); runs in `runs/gpu_experiments/` and `runs/gpu_round2/` |
-| `AllCPU/` | the four-PDN CPU study (own copy of the core; `CPUParallel`, `CPUSerial`, `common`); **no CPU results exist yet** |
-| `GPUAll/` | the AllCPU study on one GPU, six arms, plus greedy oracle and cost model; **finished 2026-11-14**, see its README for results |
+| `AllCPU/` | the four-PDN CPU study (own copy of the core; `CPUParallel`, `CPUSerial`, `common`); no CPU result folders on the server (checked 2026-12-03) |
+| `GPUAll/` | the AllCPU study on one GPU, six arms, plus greedy oracle and cost model; run completed 2026-11-14 03:36 IST (`GPUALL_DONE` in the log), see its README for results |
+| `experiments/gpu_paper/` | GPU-paper experiments e1-e5 (fused kernels, layout/cache, GPU-resident PSO, batching, roofline); code committed 2026-12-03, run in progress; see its `STATUS.md` |
 | `post_run.py`, `post_run_out/` | post-run report (method tables, placement plots) for the 28-/21-port studies and its CSV/TXT output |
 | `propose_thresholds.py`, `verify_constraints.py` | helper scripts: propose targets from full-budget runs; check placement/objective/stopping rules on result records |
 | `run_queue*.sh`, `queue*.log` | sequential job queues of the early 28-/21-port studies and their logs (logs are not tracked) |
-| `GPUBench*.py`, `Test.py` | early GPU ports and a PyTorch GPU smoke test |
+| `GPUBench*.py`, `Test.py` | GPU ports of ScratchBench (per the script headers) and a PyTorch GPU test script |
 | `GIT_POLICY.md` | what is and is not versioned, and how commits move to the server |
 
 The code folders (`DecapStudy*`, `PSO_SP`, `Comparisons`, `CPUTest`) hold the **current** source of each study. A **run** is a frozen
@@ -38,8 +39,8 @@ the current source.
 ## Current status (2026-12-03)
 
 * **GPUAll study finished** (2026-11-13/14, `5g_murata`, 4 PDNs x 5 swarms x 6 arms, 3996 runs). Results and verification: `GPUAll/README.md`, `GPUAll/compare_5g_murata/summary.md`, `GPUAll/greedy_oracle/out_5g_murata/summary.md`, `GPUAll/cost_model/out/decision.md`.
-* Headline: exact GPU arms are ~47-65x (PDN 1), 19-114x (PDN 2), 640-1290x (PDN 3) and 970-1790x (PDN 4) faster than the plain GPU numpy arm; GA arms reach the hard PDN 3 targets more often (91 % vs 81 %).
-* Open: no CPU (AllCPU) results yet, so no paired GPU-vs-CPU speed-up; PDN 2 ports 17/21 (same electrical node) unexplained; PDN 3/4 trajectory divergences (9 of 240) unexplained.
+* Headline (all from `GPUAll/compare_5g_murata/speedup.csv`, `summary.md`): the exact GPU arms are 39-65x (PDN 1), 19-114x (PDN 2), 636-1289x (PDN 3) and 973-1793x (PDN 4) faster than the plain GPU numpy arm (paired sums, two swarms each); on PDN 3 the GA arms reached the targets in 91 % of runs against 81 % for `fast` (the per-cell Fisher differences do not survive multiple-comparison correction).
+* Open: no CPU (AllCPU) results exist on the server (checked 2026-12-03: `AllCPU/CPU*/out*` absent), so no paired GPU-vs-CPU speed-up; PDN 2 ports 17/21 are one electrical node (measured) but the physical reason is unknown; the cause of PDN 3/4 trajectory divergences (9 of 240) is unknown.
 * The GPU is shared; runs are paused or killed whenever its owner needs it. `GPUAll/run_when_gpu_free.sh` waits for the GPU to be idle.
 
 ## Runs convention
