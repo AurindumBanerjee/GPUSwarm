@@ -1,0 +1,3 @@
+arm,reference,paired_runs,identical,rate
+woodbury_batch,gpu_numpy,296,272,0.918918918918919
+fast,gpu_numpy,296,272,0.918918918918919

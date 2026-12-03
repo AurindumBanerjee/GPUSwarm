@@ -1,0 +1,241 @@
+{
+ "_comment": "AllCPU targets. pdn1/pdn2: whole-number targets of the earlier studies (hardest = T1), unchanged. pdn3/pdn4: stored per data configuration <grid>_<library> and per band; floors are FILLED BY floor_pass.py (null = not derived yet; the runners refuse to start on a null). PDN 3/4 levels (levels_mode=frac): level = floor + g x (bare - floor), g = levels_frac (T3 easiest .. T1 hardest) -- always inside (floor, bare); levels_mode=mult would use floor x levels_mult. For pdn3 the objective is the ratio max_k peak_k/floor_k (floor = 1 in ratio units). ref_floor_exp2_b50 = DecapStudy2 floors on the 99.66 MHz set (sanity only, not used).",
+ "levels_mode": "frac",
+ "levels_frac": {
+  "T3": 0.5,
+  "T2": 0.25,
+  "T1": 0.1
+ },
+ "levels_mult": {
+  "T3": 1.5,
+  "T2": 1.25,
+  "T1": 1.1
+ },
+ "pdn1": {
+  "BFULL": {
+   "floor_ohm": 0.0405,
+   "levels_ohm": {
+    "T3": 0.06,
+    "T2": 0.05,
+    "T1": 0.045
+   }
+  }
+ },
+ "pdn2": {
+  "B3G": {
+   "floor_ohm": 117.18,
+   "levels_ohm": {
+    "T4": 140.0,
+    "T3": 130.0,
+    "T2": 125.0,
+    "T1": 120.0
+   }
+  }
+ },
+ "pdn3": {
+  "1g_combined": {
+   "B20": {
+    "floors_ohm": {
+     "mer1": null,
+     "mer2": null,
+     "pll1v0": null,
+     "pll1v8": null,
+     "mphyvdd": null
+    }
+   },
+   "B50": {
+    "floors_ohm": {
+     "mer1": null,
+     "mer2": null,
+     "pll1v0": null,
+     "pll1v8": null,
+     "mphyvdd": null
+    },
+    "ref_floor_exp2_b50": {
+     "mer1": 1.587955549292058,
+     "mer2": 0.7116035309200393,
+     "pll1v0": 1.0335049464958412,
+     "pll1v8": 11.46782662941879,
+     "mphyvdd": 1.0786993944109011
+    }
+   },
+   "B200": {
+    "floors_ohm": {
+     "mer1": null,
+     "mer2": null,
+     "pll1v0": null,
+     "pll1v8": null,
+     "mphyvdd": null
+    }
+   },
+   "B1G": {
+    "floors_ohm": {
+     "mer1": null,
+     "mer2": null,
+     "pll1v0": null,
+     "pll1v8": null,
+     "mphyvdd": null
+    }
+   }
+  },
+  "1g_murata": {
+   "B20": {
+    "floors_ohm": {
+     "mer1": null,
+     "mer2": null,
+     "pll1v0": null,
+     "pll1v8": null,
+     "mphyvdd": null
+    }
+   },
+   "B50": {
+    "floors_ohm": {
+     "mer1": null,
+     "mer2": null,
+     "pll1v0": null,
+     "pll1v8": null,
+     "mphyvdd": null
+    },
+    "ref_floor_exp2_b50": {
+     "mer1": 1.587955549292058,
+     "mer2": 0.7116035309200393,
+     "pll1v0": 1.0335049464958412,
+     "pll1v8": 11.46782662941879,
+     "mphyvdd": 1.0786993944109011
+    }
+   },
+   "B200": {
+    "floors_ohm": {
+     "mer1": null,
+     "mer2": null,
+     "pll1v0": null,
+     "pll1v8": null,
+     "mphyvdd": null
+    }
+   },
+   "B1G": {
+    "floors_ohm": {
+     "mer1": null,
+     "mer2": null,
+     "pll1v0": null,
+     "pll1v8": null,
+     "mphyvdd": null
+    }
+   }
+  },
+  "5g_murata": {
+   "B20": {
+    "floors_ohm": {
+     "mer1": 0.6143589502875565,
+     "mer2": 0.15949394479630016,
+     "pll1v0": 0.3393500110839793,
+     "pll1v8": 4.267013959829701,
+     "mphyvdd": 0.41704951832281517
+    },
+    "floor_source": "GPUAll run_gpuall.py --floor swarm 50x15 runs 3 (woodbury_batch = numpy trajectory)"
+   },
+   "B50": {
+    "floors_ohm": {
+     "mer1": 1.547054884683288,
+     "mer2": 0.7057600610613548,
+     "pll1v0": 0.9773499126549702,
+     "pll1v8": 10.692583040937368,
+     "mphyvdd": 1.0770706227736557
+    },
+    "ref_floor_exp2_b50": {
+     "mer1": 1.587955549292058,
+     "mer2": 0.7116035309200393,
+     "pll1v0": 1.0335049464958412,
+     "pll1v8": 11.46782662941879,
+     "mphyvdd": 1.0786993944109011
+    },
+    "floor_source": "GPUAll run_gpuall.py --floor swarm 50x15 runs 3 (woodbury_batch = numpy trajectory)"
+   },
+   "B200": {
+    "floors_ohm": {
+     "mer1": 6.19428655743538,
+     "mer2": 1.6112687480921077,
+     "pll1v0": 3.5821585772925557,
+     "pll1v8": 42.24937812644998,
+     "mphyvdd": 4.85499195199889
+    },
+    "floor_source": "GPUAll run_gpuall.py --floor swarm 50x15 runs 3 (woodbury_batch = numpy trajectory)"
+   },
+   "B1G": {
+    "floors_ohm": {
+     "mer1": 29.383117563817855,
+     "mer2": 7.49983793473369,
+     "pll1v0": 18.05431923405851,
+     "pll1v8": 234.84634615495787,
+     "mphyvdd": 16.436478904155685
+    },
+    "floor_source": "GPUAll run_gpuall.py --floor swarm 50x15 runs 3 (woodbury_batch = numpy trajectory)"
+   },
+   "B5G": {
+    "floors_ohm": {
+     "mer1": 152.08444574671586,
+     "mer2": 28.57559771035075,
+     "pll1v0": 59.66132356152084,
+     "pll1v8": 2064.5720442213455,
+     "mphyvdd": 97.43828606147221
+    },
+    "floor_source": "GPUAll run_gpuall.py --floor swarm 50x15 runs 3 (woodbury_batch = numpy trajectory)"
+   }
+  }
+ },
+ "pdn4": {
+  "1g_combined": {
+   "B20": {
+    "floor_ohm": null
+   },
+   "B50": {
+    "floor_ohm": null,
+    "ref_floor_exp2_b50": 0.0703138200395421
+   },
+   "B200": {
+    "floor_ohm": null
+   },
+   "B1G": {
+    "floor_ohm": null
+   }
+  },
+  "1g_murata": {
+   "B20": {
+    "floor_ohm": null
+   },
+   "B50": {
+    "floor_ohm": null,
+    "ref_floor_exp2_b50": 0.0703138200395421
+   },
+   "B200": {
+    "floor_ohm": null
+   },
+   "B1G": {
+    "floor_ohm": null
+   }
+  },
+  "5g_murata": {
+   "B20": {
+    "floor_ohm": 0.022370825992356288,
+    "floor_source": "GPUAll run_gpuall.py --floor swarm 50x15 runs 3 (woodbury_batch = numpy trajectory)"
+   },
+   "B50": {
+    "floor_ohm": 0.0528188658499653,
+    "ref_floor_exp2_b50": 0.0703138200395421,
+    "floor_source": "GPUAll run_gpuall.py --floor swarm 50x15 runs 3 (woodbury_batch = numpy trajectory)"
+   },
+   "B200": {
+    "floor_ohm": 0.22888366561668555,
+    "floor_source": "GPUAll run_gpuall.py --floor swarm 50x15 runs 3 (woodbury_batch = numpy trajectory)"
+   },
+   "B1G": {
+    "floor_ohm": 1.2176848157322477,
+    "floor_source": "GPUAll run_gpuall.py --floor swarm 50x15 runs 3 (woodbury_batch = numpy trajectory)"
+   },
+   "B5G": {
+    "floor_ohm": 12.417845031651808,
+    "floor_source": "GPUAll run_gpuall.py --floor swarm 50x15 runs 3 (woodbury_batch = numpy trajectory)"
+   }
+  }
+ }
+}
