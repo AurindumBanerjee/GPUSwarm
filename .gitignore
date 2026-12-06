@@ -239,3 +239,6 @@ placement.png
 !**/plots/**
 !**/figs/**
 !reference/output_style/**
+
+# running context for Claude Code sessions (kept local on laptop and server, synced by scp, never committed)
+/CONTEXT.md

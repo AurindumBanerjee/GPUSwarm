@@ -16,7 +16,7 @@ set -u
 cd "$(dirname "$0")"
 HERE=$(pwd)
 PY=${PY:-/DATA/Aurindum/conda/envs/gpuwork/bin/python}
-STEPS=${STEPS:-smoke,e1,e2,e3,e4,e5}
+STEPS=${STEPS:-smoke,e0,e1,e2,e3,e4,e5}
 PDNS=${PDNS:-pdn1,pdn2,pdn3,pdn4}
 export GP_OUT=${GP_OUT:-$HERE/out}
 export GPUSWARM_ROOT=${GPUSWARM_ROOT:-$(cd ../.. && pwd)}
@@ -67,6 +67,7 @@ IFS=, read -ra S <<< "$STEPS"
 for st in "${S[@]}"; do
   case $st in
     smoke) GP_OUT=$GP_OUT/smoke run_step smoke "$PY" e1_fused_kernel/bench_fused.py --pdns pdn1 --ks 2,8,24 --B 20 --reps 2 ;;
+    e0) OMP_NUM_THREADS=${E0_BLAS_THREADS:-1} OPENBLAS_NUM_THREADS=${E0_BLAS_THREADS:-1} MKL_NUM_THREADS=${E0_BLAS_THREADS:-1} run_step e0 "$PY" e0_baselines/bench_baselines.py --pdns "$PDNS" ${E0_ARGS:-} ;;
     e1) run_step e1 "$PY" e1_fused_kernel/bench_fused.py --pdns "$PDNS" ${E1_ARGS:-} ;;
     e2) run_step e2 "$PY" e2_layout_cache/bench_layout_cache.py --pdns "$PDNS" ${E2_ARGS:-} ;;
     e3) run_step e3 "$PY" e3_resident_pso/bench_resident.py --pdns "$PDNS" ${E3_ARGS:-} ;;

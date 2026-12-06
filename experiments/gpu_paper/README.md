@@ -7,6 +7,10 @@ same units as the GPUAll study.
 
 | Folder | Idea | Question | Main outputs |
 |---|---|---|---|
+| `e0_baselines/` | Baseline | Bare CPU (pure_python, numpy) vs bare GPU (full inverse single / batched, Gauss-Jordan in torch): how much does the GPU alone give? | `summary.csv`, `speedup.png` |
+| `e6_cpu_throughput/` | Paper | Multi-core CPU (solve, numpy; 1-32 cores) vs GPU evaluations per second | `throughput.csv` |
+| `e7_fused_pso/` | Paper | Fused kernel (thread) inside the PSO, with/without in-kernel pruning: time to target, pruned fraction | `summary.csv` |
+| `e8_time_to_target/` | Paper | CPU LAPACK solve time to target on the GPUAll cells, paired with the GPU arms | `ttt_table.csv` |
 | `e1_fused_kernel/` | 1. Fused tiny-solve kernel | Is one kernel per batch (gather + complex-symmetric unpivoted LDL^T + peak, early exit vs pbest) faster than torch's batched solve, and is the unpivoted factorisation accurate on real PDNs (PDN 2)? CuPy vs Triton. | `summary.csv` (ms, speedup, max rel. error per k), `speed_vs_k.png` |
 | `e2_layout_cache/` | 2. Layout + GPU hash cache | Frequency-major (N,N,F) vs stored (F,N,N) layout; a device hash table vs GPUAll's Python dict cache on a real PSO trace | `layout.csv`, `cache.csv` |
 | `e3_resident_pso/` | 3. GPU-resident PSO + CUDA Graphs | How much of a run is host overhead? host loop vs eager vs graph vs fused evaluator | `summary.csv`, `identity.csv`, `runs.csv` |
@@ -31,6 +35,8 @@ same units as the GPUAll study.
   host / eager / graph modes share the RNG and are checked for identical trajectories in e3.
 
 ## Running
+`bash run_paper.sh` runs everything the EMC+SIPI draft still needs (e0, e6, e7, e8, comparison, `out/paper/`), sequentially.
+
 `bash run_all.sh` (see its header). Requirements in env `gpuwork`: torch with CUDA, `cupy-cuda12x` (e1 fused, e2/e3/e4 fused arms,
 e5), triton (ships with torch; optional), pandas, scipy, matplotlib. Without CuPy the torch and Triton arms still run.
 Outputs go to `out/` (git-ignored; commit only `summary*.csv`, `decision.csv`, `model.csv` and plots per GIT_POLICY.md).
