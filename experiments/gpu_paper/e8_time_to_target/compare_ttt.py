@@ -62,17 +62,83 @@ if os.path.exists(e7):
     df = pd.DataFrame(rows)
 if df.empty:
     sys.exit("no records found")
+
+# ---- clean estimate (decision 2026-12-06): CPU time = GPUAll evaluation count x clean CPU solve cost per evaluation (e0 summary.csv,
+# measured on an idle machine), as ISCAS did for Basic Python. The evaluations of a run are spread over capacitor counts n = 1..K with
+# P*I evaluations per full stage (K = ceil(evals / (P*I)); the last stage may stop early), each priced at e0's seconds per evaluation
+# at that k (linear interpolation in k, clamped to e0's k range; for the bare solve the cost depends only weakly on k, `c_spread`
+# = max/min of e0's values over k says how weakly). The measured CPU column is kept next to it: measured / clean = load factor.
+PI = int(args.swarm.split("x")[0]) * int(args.swarm.split("x")[1])
+e0_path = os.path.join(G.OUT, "e0_baselines", "summary.csv")
+e0_col = "cpu_solve_s" if args.method == "solve" else "cpu_numpy_s"
+est = []
+if os.path.exists(e0_path):
+    e0 = pd.read_csv(e0_path)
+    if e0_col in e0.columns:
+        for pdn, ge in df[df.arm == "gpu_numpy"].groupby("pdn"):
+            sub = e0[e0.pdn == pdn].dropna(subset=[e0_col]).sort_values("k")
+            if sub.empty:
+                continue
+            ks, cs = sub.k.values.astype(float), sub[e0_col].values
+            for _, r in ge.iterrows():
+                E = int(r.evals)
+                K = max(1, int(np.ceil(E / PI)))
+                stage = np.full(K, float(PI))
+                stage[-1] = E - PI * (K - 1)
+                est_s = float(sum(stage[n - 1] * np.interp(n, ks, cs) for n in range(1, K + 1)))
+                est.append(dict(pdn=pdn, level=r.level, run=int(r.run), evals=E, stages=K, est_clean_s=est_s, gpu_success=bool(r.success),
+                                c_min_s=float(cs.min()), c_max_s=float(cs.max()), c_spread=float(cs.max() / cs.min()),
+                                e0_k_max=int(ks.max()), stages_beyond_e0_k=int(max(0, K - ks.max()))))
+        if est:
+            cm = df[df.arm == f"cpu_{args.method}"].set_index(["pdn", "level", "run"])["wall"]
+            for e in est:
+                e["cpu_measured_s"] = float(cm.get((e["pdn"], e["level"], e["run"]), np.nan))
+                e["measured_over_clean"] = e["cpu_measured_s"] / e["est_clean_s"]
+            pd.DataFrame(est).to_csv(os.path.join(OUT, "ttt_clean_estimate.csv"), index=False)
+            band_of = {p: b for p, b in zip(df.pdn, df.band)}
+            df = pd.concat([df, pd.DataFrame([dict(pdn=e["pdn"], arm=f"cpu_{args.method}_clean_est", band=band_of.get(e["pdn"]),
+                                                   level=e["level"], run=e["run"], success=e["gpu_success"],
+                                                   ttt=e["est_clean_s"] if e["gpu_success"] else np.nan, wall=e["est_clean_s"],
+                                                   evals=e["evals"], best=np.nan, caps=np.nan) for e in est])], ignore_index=True)
+    else:
+        print(f"e0 summary has no {e0_col}: clean estimate skipped")
+else:
+    print("no out/e0_baselines/summary.csv yet: clean estimate skipped (run e0, then rerun this script)")
+
 t = df.groupby(["pdn", "level", "arm"]).agg(success=("success", "mean"), ttt_mean_s=("ttt", "mean"), wall_mean_s=("wall", "mean"),
                                             evals=("evals", "mean"), caps=("caps", "mean")).reset_index()
 cpu_t = t[t.arm == f"cpu_{args.method}"].set_index(["pdn", "level"])["wall_mean_s"]
 t["speedup_vs_cpu"] = [cpu_t.get((a, b), np.nan) / w for a, b, w in zip(t.pdn, t.level, t.wall_mean_s)]
+clean_t = t[t.arm == f"cpu_{args.method}_clean_est"].set_index(["pdn", "level"])["wall_mean_s"]
+t["speedup_vs_cpu_clean"] = [clean_t.get((a, b), np.nan) / w for a, b, w in zip(t.pdn, t.level, t.wall_mean_s)]
 t.to_csv(os.path.join(OUT, "ttt_table.csv"), index=False)
+
+
+def load_note():
+    """mean / max 1-min load average over the monitor log (logs/load_during_run.log), as the 'shared, load X' flag"""
+    p = os.path.join(os.path.dirname(OUT), "..", "logs", "load_during_run.log")
+    vals, gp = [], []
+    if os.path.exists(p):
+        for line in open(p):
+            try:
+                vals.append(float(line.split("load=")[1].split()[0]))
+                gp.append(int(line.split("gpu_procs=")[1].split()[0]))
+            except Exception:
+                pass
+    if not vals:
+        return "load log not found"
+    return (f"load average (1 min) in logs/load_during_run.log: mean {np.mean(vals):.1f}, max {np.max(vals):.1f}, "
+            f"{len(vals)} one-minute samples (whole monitor log, not only the e8 window); other-user GPU processes seen: max {max(gp)}")
 piv = t.pivot_table(index=["pdn", "level"], columns="arm", values="wall_mean_s")
 try:
     md = piv.round(3).to_markdown()
 except Exception:                                   # tabulate missing
     md = piv.round(3).to_string()
-open(os.path.join(OUT, "ttt_table.md"), "w").write("Mean wall time per run (s; = time to target for successful runs)\n\n" + md + "\n")
+hdr = ("Mean wall time per run (s; = time to target for successful runs)\n\n"
+       f"cpu_{args.method} = MEASURED on the shared server (**shared, {load_note()}**; cores listed in logs/e8_context.txt).\n"
+       f"cpu_{args.method}_clean_est = GPUAll gpu_numpy evaluation count x clean CPU cost per evaluation from e0 (out/e0_baselines/summary.csv; "
+       "see ttt_clean_estimate.csv for per-run values and the measured/clean load factor). Use the clean estimate for the paper.\n\n")
+open(os.path.join(OUT, "ttt_table.md"), "w").write(hdr + md + "\n")
 ident = []
 c = df[df.arm == f"cpu_{args.method}"].set_index(["pdn", "level", "run"])
 g = df[df.arm == "gpu_numpy"].set_index(["pdn", "level", "run"])

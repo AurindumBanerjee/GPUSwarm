@@ -17,6 +17,7 @@ src = {
     "e7_fused_pso/summary.csv": "e7_fused_pso_summary.csv", "e7_fused_pso/identity.csv": "e7_identity.csv",
     "e8_time_to_target/ttt_table.csv": "e8_ttt_table.csv", "e8_time_to_target/ttt_table.md": "e8_ttt_table.md",
     "e8_time_to_target/ttt_identity.csv": "e8_ttt_identity.csv",
+    "e8_time_to_target/ttt_clean_estimate.csv": "e8_ttt_clean_estimate.csv",
 }
 lines = ["# Paper results collected " + G.env_info()["time"], ""]
 for a, b in src.items():
