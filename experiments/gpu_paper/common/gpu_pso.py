@@ -25,6 +25,7 @@ import torch
 from gp_common import DEV, BIG, sync, torch_cost
 
 W_MAX, W_MIN, C1, C2 = 0.9, 0.4, 2.0, 2.0
+GRAPH_KMAX_TORCH = 16          # largest capacitor count whose torch-evaluator step can be captured in a CUDA graph (k = 17 fails)
 
 
 class GpuPSO:
@@ -203,7 +204,10 @@ class GpuPSO:
         for n in range(1, self.max_caps + 1):
             self._init_stage(n, prev)
             g = None
-            if self.mode == "graph":
+            if self.mode == "graph" and self.evaluator == "torch" and n > GRAPH_KMAX_TORCH:
+                # torch.linalg.solve_ex is not capturable above k = 16 (measured on the A5000, torch 2.6): run this stage eagerly.
+                graph_ok = f"eager for k>{GRAPH_KMAX_TORCH} (torch solve not capturable)"
+            elif self.mode == "graph":
                 try:
                     g = self._capture()
                     graph_ok = True if graph_ok is None else graph_ok

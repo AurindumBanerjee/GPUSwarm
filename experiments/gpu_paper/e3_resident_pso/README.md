@@ -16,28 +16,21 @@ out/e3_resident_pso/{runs.csv, summary.csv, identity.csv}
 
 See `../STATUS.md`.
 
+## Results (2026-12-06; **PDN 1-3 only**; run 2026-12-06 20:23-22:37 IST; computed from `out/e3_resident_pso/results.jsonl`, the script crashed before writing `summary.csv` / `identity.csv`)
+What happened: the first attempts (2026-12-03/04) failed in graph mode (`gpu_pso.py:72` index assignment during capture, fixed with `scatter_`; then `torch.linalg.solve_ex` is not capturable for k >= 17, reproduced stand-alone on PDN 2, and a failed capture breaks the random generator). Now graph mode with the torch evaluator runs stages with k > 16 eagerly (`GRAPH_KMAX_TORCH = 16`; the `graph` column then reads "eager for k>16 (torch solve not capturable)"), so **graph replay is used only for k <= 16**. `FUSED_KSWITCH=48`: `eager_fused` / `eager_prune` use the thread kernel at every k (e1: no crossover).
+PDN 4 was not run: at 22:37 the script ran out of GPU memory while building the PDN 4 setup (`gpuall_eval.py:52`, 55 MiB free); two `llama-server` processes of another user held 14.8 GB (started about 22:35; not touched).
+144 records (3 PDNs x 2 swarms x 6 modes x 4 runs), 0 errors. Median ms per iteration over the 4 runs; x = host / mode; success = runs reaching the target (same for every mode in a cell).
 
-## Results (2026-12-06; **partial**: only PDN 1 is complete; no `summary.csv` / `identity.csv` written; numbers computed from `out/e3_resident_pso/results.jsonl`, rerun of 2026-12-04 13:27-13:29 IST)
-What failed: the first attempt (2026-12-03) failed in `graph` mode at `gpu_pso.py:72` (index assignment during capture; fixed with `scatter_`, see `../STATUS.md`). After the fix the capture works for k <= 16 and PDN 1 completes. On PDN 2 the capture fails once a stage needs k >= 17 decaps: `torch.linalg.solve_ex` inside `torch_cost` raises `CUDA error: operation not permitted when stream is capturing` (reproduced stand-alone: k = 1 .. 16 capture OK, k = 17 fails). `run()` catches this, switches to eager, but the failed capture leaves the CUDA generator in capture state, so every later `torch.rand` raises "Offset increment outside graph capture" and the remaining modes of PDN 2 (and PDN 3/4, which were never reached) failed. Not fixed: graph mode with the torch evaluator cannot capture k >= 17; this needs a design decision (capture only k <= 16, or a capture-safe evaluator, and clean up after a failed capture).
+| PDN | swarm | success | host ms | eager x | graph x | graph_c5 x | eager_fused x | eager_prune x |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 50x15 | 4/4 | 1.87 | 0.78 | 0.30 | 0.30 | 1.05 | 1.13 |
+| 1 | 100x40 | 4/4 | 1.75 | 0.85 | 0.53 | 0.53 | 1.25 | 1.26 |
+| 2 | 50x15 | 3/4 | 28.0 | 0.95 | 0.79 | 0.79 | 4.63 | 4.64 |
+| 2 | 100x40 | 4/4 | 7.13 | 0.93 | 0.76 | 0.76 | 3.50 | 3.51 |
+| 3 | 50x15 | 0/4 | 183 | 0.99 | 0.97 | 0.97 | 3.81 | 3.82 |
+| 3 | 100x40 | 3/4 | 244 | 1.02 | 1.01 | 1.00 | 4.26 | 3.56 |
 
-PDN 1 (T2 target 0.05, BFULL, 4 runs per cell, mean ms per iteration; speed-up = host / mode):
-
-| swarm | mode | ms/iter | x vs host | success |
-|---|---|---|---|---|
-| 50x15 | host | 2.32 | 1.00 | 4/4 |
-| 50x15 | eager | 2.55 | 0.91 | 4/4 |
-| 50x15 | graph | 6.20 | 0.38 | 4/4 |
-| 50x15 | graph_c5 | 5.99 | 0.39 | 4/4 |
-| 50x15 | eager_prune | 1.61 | 1.44 | 4/4 |
-| 100x40 | host | 1.72 | 1.00 | 4/4 |
-| 100x40 | eager | 2.07 | 0.83 | 4/4 |
-| 100x40 | graph | 3.31 | 0.52 | 4/4 |
-| 100x40 | graph_c5 | 3.21 | 0.54 | 4/4 |
-| 100x40 | eager_fused | 1.42 | 1.22 | 4/4 |
-| 100x40 | eager_prune | 1.40 | 1.23 | 4/4 |
-
-(`eager_fused` at 50x15 is omitted: its mean, 6.3 ms/iter, is dominated by the first call, run 1 = 15.0 ms/iter, run 4 = 7.0, runs 2/3 = 1.6; compile warm-up was not separated.) The first-attempt `host` / `eager` records of PDN 1 are also in the file and pooled in the 8-run rows.
-Graph replay is **slower** than host and eager here (0.38-0.54x host); the `graph` column reads `True` (no "capture failed"). Why graph replay is slower was not investigated.
-Trajectory identity (host = eager = graph, same best cost to 1e-12 and same capacitor count): True for 8 of 8 PDN 1 cells (2 swarms x 4 runs); not checked for PDN 2-4.
-PDN 2, 50x15: only `host` (32.8 ms/iter) and `eager` (34.6 ms/iter, 0.95x host) completed, 3 of 4 runs successful each; all other PDN 2 cells and PDN 3/4 produced errors or were not run.
-`eager_fused` / `eager_prune` use `kernel='auto'`; given the e1 result (warp kernel slower than the thread kernel), they should be rerun with `FUSED_KSWITCH=48` once graph mode is settled.
+* Trajectory identity: host, eager and graph have the same best cost (1e-12 relative), the same number of evaluations and the same final capacitor count in **24 of 24** cells (3 PDNs x 2 swarms x 4 runs).
+* Graph replay is never faster than host here (0.30-1.01x), because it applies only to k <= 16 and the cost is dominated by the larger k on PDN 2/3; even on PDN 1 (all k <= 16) it is slower (0.30-0.53x). Why was not investigated.
+* The fused evaluator is the useful part: 3.5-4.6x host on PDN 2 and 3.8-4.3x on PDN 3. Early-exit pruning adds nothing on PDN 2 (equal) and is slower than plain fused on PDN 3 100x40 (3.56x vs 4.26x); 1.0-1.1x better on PDN 1.
+* PDN 3 50x15 never reached its target (0/4): its timings are fixed-budget runs (40 capacitors), not time-to-target. `ms/iter` is the comparison metric.

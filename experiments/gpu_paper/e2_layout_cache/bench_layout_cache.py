@@ -53,7 +53,8 @@ for key in args.pdns.split(","):
     for k in G.parse_list(args.ks):
         if k > S.npads:
             continue
-        m, p = G.random_placements(S, args.B, k, seed=7 + k)
+        Bk = min(args.B, max(8, int(2.5e9 // (S.nf * k * k * 16))))      # cap one gathered tensor at ~2.5 GB (k = 32 on PDN 3 ran out of memory at B = 200)
+        m, p = G.random_placements(S, Bk, k, seed=7 + k)
 
         def g_fnn():
             Zf = Z_fnn.index_select(0, fidx)
@@ -64,8 +65,8 @@ for key in args.pdns.split(","):
             return Zs[p.unsqueeze(2), p.unsqueeze(1)].permute(0, 3, 1, 2).contiguous()
 
         assert torch.equal(g_fnn(), g_nnf())
-        rec = dict(pdn=key, k=k, B=args.B, nf=S.nf, gather_FNN_ms=G.gpu_time(g_fnn, args.reps), gather_NNF_ms=G.gpu_time(g_nnf, args.reps),
-                   bytes_gathered=args.B * S.nf * k * k * 16)
+        rec = dict(pdn=key, k=k, B=Bk, nf=S.nf, gather_FNN_ms=G.gpu_time(g_fnn, args.reps), gather_NNF_ms=G.gpu_time(g_nnf, args.reps),
+                   bytes_gathered=Bk * S.nf * k * k * 16)
         for L, K in kers.items():
             rec[f"fused_L{L}_ms"] = G.gpu_time(lambda K=K: K.cost(m, p), args.reps)
         lay_rows.append(rec)
