@@ -69,7 +69,7 @@ class GpuPSO:
             first = free.to(torch.int8).argmax(1)
             new = torch.where(free.any(1), c[ar, first], out[:, i])
             out[:, i] = new
-            used[ar, new] = True
+            used.scatter_(1, new.unsqueeze(1), True)
         return out
 
     def decode(self, x, n):
