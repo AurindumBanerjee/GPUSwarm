@@ -12,7 +12,7 @@ of the true peak), which is exactly the contract of GPUAll's `fast` arm. With th
 
 Large k (added 2026-12-03): the per-thread kernel keeps k(k+1)/2 complex entries per thread (13 KB at k=40) and spills to local
 memory. fused_peak_warp gives each (frequency, placement) to one warp with the matrix in shared memory; the lanes share the assembly,
-each column's trailing update, the scaling and the forward substitution. kernel='auto' switches at FUSED_KSWITCH (default 16).
+each column's trailing update, the scaling and the forward substitution. kernel='auto' switches at FUSED_KSWITCH (default 1000, i.e. the thread kernel at every k; e1: the warp kernel is never faster, so it is opt-in).
 
 K (decaps) is a compile-time constant: one module per k, cached. Layout 0 = Z0 as stored (F,N,N); layout 1 = frequency-major (N,N,F),
 where neighbouring threads (neighbouring frequencies) read neighbouring addresses (coalesced) -- Idea 2's layout comparison.
@@ -184,7 +184,10 @@ def _cp(t):
         return cp.asarray(t)
 
 
-KSWITCH = int(os.environ.get("FUSED_KSWITCH", "16"))      # auto: thread kernel for k <= KSWITCH, warp kernel above (tune with e1/e5)
+# kernel='auto': thread kernel for k <= KSWITCH, warp kernel above. Default 1000 = thread kernel at every k (changed from 16 on 2026-12-07):
+# e1 (out/e1_fused_kernel) found the warp kernel slower than the thread kernel at every k <= 48 (no crossover), so auto must not leave
+# the thread kernel; the warp kernel stays available as kernel='warp' or FUSED_KSWITCH=<k> (opt-in).
+KSWITCH = int(os.environ.get("FUSED_KSWITCH", "1000"))
 SHMEM_MAX = 48 * 1024
 
 
