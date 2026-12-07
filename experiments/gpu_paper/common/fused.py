@@ -274,7 +274,16 @@ class Fused:
         lm = sorted(lm, key=lambda i: -bare[i])[:self.SCREEN_NLM]
         sel = set(range(0, n, self.SCREEN_STRIDE)) | {0, n - 1} | set(lm)
         self._band_idx = S.fidx.cpu().numpy()
-        self._sub_pos = set(int(i) for i in sel)                                           # positions inside the band
+        self._sub0 = frozenset(int(i) for i in sel)                                        # positions inside the band
+        self._sub_pos = set(self._sub0)
+        self._sub_t = None
+        self.n_seen = self.n_pass2 = 0
+
+    def reset_screen(self):
+        """start a new search: initial subset (the bare-PDN part is computed once per instance), zero counters"""
+        if not hasattr(self, "_sub0"):
+            self._screen_init()
+        self._sub_pos = set(self._sub0)
         self._sub_t = None
         self.n_seen = self.n_pass2 = 0
 

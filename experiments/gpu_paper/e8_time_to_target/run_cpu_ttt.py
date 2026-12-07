@@ -60,6 +60,9 @@ def run_job(pdn, level, run, method, swarm):
     P, I = (int(x) for x in swarm.split("x"))
     cell = AP.Cell(pdn, n_particles=P, n_iters=I)
     core = cell.core
+    # same stop rule as GPUAll (run_gpuall.py prep_cell): PDN 3/4 stop after PATIENCE (6) capacitor counts without gain. Missing until
+    # 2026-12-07: runs that GPUAll stopped by stagnation went on to all capacitors on the CPU, so their trajectories did not pair.
+    core.PATIENCE = int(os.environ.get("PATIENCE", "6")) if pdn in ("pdn3", "pdn4") else None
     band = G.default_band(core.BANDS)
     levels, info = cell.select_band(band)
     od = out_dir(method, swarm, pdn)

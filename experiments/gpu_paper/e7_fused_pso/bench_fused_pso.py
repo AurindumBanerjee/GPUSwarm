@@ -45,8 +45,8 @@ class CountingPSO(GpuPSO):
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         if self.fused is not None:
-            from fused import Fused
-            self.fused = Fused(self.S, layout=1, kernel="thread")
+            self.fused = FUSED[self.S.key]                       # one warmed-up instance per PDN: no kernel compile/load inside a timed run
+            self.fused.reset_screen()                             # every run starts from the initial screening subset
         self.n_seen = 0
         self.n_pruned = torch.zeros((), dtype=torch.long, device=G.DEV)
 
@@ -58,9 +58,25 @@ class CountingPSO(GpuPSO):
         return c
 
 
+FUSED = {}
+
+
+def warm_up(S):
+    """compile / load the fused kernel for every capacitor count and call both solvers once per swarm size before anything is timed"""
+    from fused import Fused
+    FUSED[S.key] = Fused(S, layout=1, kernel="thread")
+    for k in range(1, min(args.max_caps, S.npads) + 1):
+        for P in sorted({int(sw.split("x")[0]) for sw in args.swarms.split(",")}):
+            m, p = G.random_placements(S, P, k, seed=k)
+            FUSED[S.key].cost(m, p)
+            G.torch_cost(S, m, p)
+    G.sync()
+
+
 rows = []
 for key in args.pdns.split(","):
     S = G.Setup(key)
+    warm_up(S)
     levels = sorted(S.levels) if args.levels == "all" else [l for l in args.levels.split(",") if l in S.levels]
     print(f"\n== {key} {S.band} levels {levels}", flush=True)
     for sw in args.swarms.split(","):
@@ -88,6 +104,7 @@ for key in args.pdns.split(","):
                           f"success={r['success']} t={r['batch_wall_s']:.2f}s ttt={r['time_to_target_s']} caps={r['caps_at_target'] or r['last_caps']} "
                           f"best={r['best_cost']:.5g} evals={r['n_evals']} {r['ms_per_eval']:.4f} ms/eval pruned={r['pruned_frac']:.0%}"), flush=True)
     del S
+    FUSED.clear()
     if G.DEV.type == "cuda":
         torch.cuda.empty_cache()
 
