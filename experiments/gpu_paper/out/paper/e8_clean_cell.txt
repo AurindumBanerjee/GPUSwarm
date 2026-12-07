@@ -1,0 +1,4 @@
+clean e8 cell pdn1 T1 run 1 solve 50x15, pinned to cpu 20
+start 2026-12-07 09:17:02  load 0.13 0.06 0.05  other_users_cpu% 15  gpu_procs 0
+{"threshold_level": "T1", "success": true, "time_to_target_s": 49.760640374035574, "caps_at_target": 8, "best_cost": 0.044830654113266685, "n_fitness_evals": 5304, "total_wall_time_s": 49.761002139013726}
+end 2026-12-07 09:17:57  load 0.65 0.22 0.11
