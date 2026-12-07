@@ -34,3 +34,6 @@ PDN 4 was not run: at 22:37 the script ran out of GPU memory while building the 
 * Graph replay is never faster than host here (0.30-1.01x), because it applies only to k <= 16 and the cost is dominated by the larger k on PDN 2/3; even on PDN 1 (all k <= 16) it is slower (0.30-0.53x). Why was not investigated.
 * The fused evaluator is the useful part: 3.5-4.6x host on PDN 2 and 3.8-4.3x on PDN 3. Early-exit pruning adds nothing on PDN 2 (equal) and is slower than plain fused on PDN 3 100x40 (3.56x vs 4.26x); 1.0-1.1x better on PDN 1.
 * PDN 3 50x15 never reached its target (0/4): its timings are fixed-budget runs (40 capacitors), not time-to-target. `ms/iter` is the comparison metric.
+
+## Final status (2026-12-07): parked
+e3 stays parked at PDN 1-3 and graph replay for k <= 16. The limit is `torch.linalg.solve_ex`, which cannot be captured in a CUDA graph for k >= 17 (see above); the fused evaluator avoids that solve, but graph replay never beat host-driven iterations in the measured cells (0.30-1.01x), so no further work is planned here. PDN 4 was not run in e3 (the GPU memory was taken by another user's jobs); it is superseded by e7, which runs the fused kernel inside the same GPU PSO on PDN 1-4 (`../e7_fused_pso/`, whose README also holds the e7b screening results).
