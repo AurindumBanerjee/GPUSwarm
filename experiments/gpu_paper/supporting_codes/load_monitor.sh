@@ -10,4 +10,4 @@ while true; do
   gp=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | grep -c .)
   echo "$(date '+%F %T') load=$l other_users_cpu%=$oth gpu_procs=$gp"
   sleep 60
-done >> logs/load_during_run.log
+done >> "${LOAD_LOG:-logs/load_during_run.log}"

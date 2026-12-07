@@ -11,6 +11,8 @@ job whose record already exists in results_long.jsonl is skipped.
   python run_cpu_ttt.py                 # scheduler
   python run_cpu_ttt.py --job pdn3 T2 1 solve 50x15    # one job (used by the scheduler)
 Outputs: out/e8_time_to_target/cpu/<method>/<swarm>/<pdn>/results_long.jsonl (+ AllCPU run folders), logs/e8_jobs/*.log
+Env: E8_SUBDIR (default "cpu"; "cpu_clean" = the clean rerun on an idle machine, logs in logs/e8_jobs_cpu_clean/);
+     TIME_LIMIT_S (AllCPU's per-run wall limit, default 1800 s -- set 1e9 for no cap; the loaded run in cpu/ used the default).
 """
 import argparse
 import json
@@ -35,7 +37,7 @@ args = ap.parse_args()
 
 def out_dir(method, swarm, pdn):
     import gp_common as G
-    return os.path.join(G.OUT, "e8_time_to_target", "cpu", method, swarm, pdn)
+    return os.path.join(G.OUT, "e8_time_to_target", os.environ.get("E8_SUBDIR", "cpu"), method, swarm, pdn)
 
 
 def done_keys(path):
@@ -72,7 +74,7 @@ def run_job(pdn, level, run, method, swarm):
 def schedule():
     import gp_common as G
     import allcpu_pdns as AP
-    logs = os.path.join(HERE, "..", "logs", "e8_jobs")
+    logs = os.path.join(HERE, "..", "logs", "e8_jobs" if os.environ.get("E8_SUBDIR", "cpu") == "cpu" else "e8_jobs_" + os.environ["E8_SUBDIR"])
     os.makedirs(logs, exist_ok=True)
     cores = [int(c) for c in args.cores.split(",")] if args.cores else list(range(args.parallel))
     jobs = []
