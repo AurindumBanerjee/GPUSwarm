@@ -6,6 +6,10 @@ Same GPU-resident PSO (common/gpu_pso.py, eager mode) and the same seeds for eve
   torch         batched Woodbury solve (PyTorch)            -- the 'GPU Woodbury' arm
   fused         fused complex-symmetric LDL^T kernel, thread variant for every k (FUSED_KSWITCH is ignored: kernel='thread')
   fused_prune   fused + in-kernel early exit against each particle's personal best (exact for the PSO)
+  fused_screen  (e7b) two-pass screening: fused kernel on a frequency subset gives a lower bound; the full fused kernel runs only for
+                placements whose bound is below the personal best (common/fused.py screened_cost). Its `pruned_frac` column is the
+                screened fraction (placements that skipped the full-band pass). Run as
+                `bench_fused_pso.py --evaluators torch,fused,fused_screen --outname e7b_fused_screen`.
 Per PDN (canonical band), target levels --levels, swarms --swarms, --runs seeds. Also records the pruned fraction (evaluations whose
 returned value is >= the particle's personal best) -- the quantity that explains when pruning pays off (draft Sec. V-D).
 Outputs: out/e7_fused_pso/{results.jsonl, runs.csv, summary.csv, identity.csv}
@@ -28,8 +32,9 @@ ap.add_argument("--levels", default="all", help="comma list (T1,T2,...) or 'all'
 ap.add_argument("--runs", type=int, default=4)
 ap.add_argument("--evaluators", default="torch,fused,fused_prune")
 ap.add_argument("--max-caps", type=int, default=40)
+ap.add_argument("--outname", default="e7_fused_pso", help="output folder under out/ (e7b uses e7b_fused_screen)")
 args = ap.parse_args()
-OUT = G.outdir("e7_fused_pso")
+OUT = G.outdir(args.outname)
 JL = os.path.join(OUT, "results.jsonl")
 G.write_jsonl(JL, {"env": G.env_info(), "args": vars(args)})
 
@@ -47,7 +52,7 @@ class CountingPSO(GpuPSO):
 
     def _eval(self, m, p, pbest_flat):
         c = super()._eval(m, p, pbest_flat)
-        if pbest_flat is not None:
+        if pbest_flat is not None and self.evaluator != "fused_screen":
             self.n_pruned += (c >= pbest_flat).sum()          # for fused_prune these are the early exits
             self.n_seen += c.numel()
         return c
@@ -67,7 +72,11 @@ for key in args.pdns.split(","):
                     try:
                         pso = CountingPSO(S, P=P, I=I, R=1, max_caps=args.max_caps, evaluator=ev, mode="eager", seed=12345 + run * 10000)
                         r = pso.run(thr)[0]
-                        r["pruned_frac"] = float(pso.n_pruned) / max(1, pso.n_seen)
+                        if ev == "fused_screen":      # screened fraction = placements that never reached the full-band pass (pass 1 bound >= pbest)
+                            r.update(pso.fused.screen_stats())
+                            r["pruned_frac"] = r["screened_frac"]
+                        else:
+                            r["pruned_frac"] = float(pso.n_pruned) / max(1, pso.n_seen)
                         r["ms_per_eval"] = 1e3 * r["batch_wall_s"] / max(1, r["n_evals"])
                     except Exception as e:
                         traceback.print_exc()
@@ -94,6 +103,8 @@ if len(ok):
     s["ms_per_eval"] = 1e3 * s.wall_sum / s.evals
     base = s[s.evaluator == "torch"].set_index(["pdn", "swarm", "level"])["ms_per_eval"]
     s["speedup_vs_torch"] = [base.get((a, b, c), np.nan) / m for a, b, c, m in zip(s.pdn, s.swarm, s.level, s.ms_per_eval)]
+    basef = s[s.evaluator == "fused"].set_index(["pdn", "swarm", "level"])["ms_per_eval"]
+    s["speedup_vs_fused"] = [basef.get((a, b, c), np.nan) / m for a, b, c, m in zip(s.pdn, s.swarm, s.level, s.ms_per_eval)]
     s.to_csv(os.path.join(OUT, "summary.csv"), index=False)
     print(s.to_string())
     ident = []

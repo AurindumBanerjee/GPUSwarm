@@ -14,7 +14,8 @@ Modes
   eager   everything on the GPU, one host sync per iteration (the stop test)
   graph   one iteration captured as a CUDA graph per capacitor count and replayed; one sync per iteration
           (`check_every` > 1 tests the stop flag less often: fewer syncs, up to check_every-1 extra iterations)
-Evaluators: 'torch' (gp_common.torch_cost), 'fused' (common/fused.py, CuPy), 'fused_prune' (fused with early exit vs pbest).
+Evaluators: 'torch' (gp_common.torch_cost), 'fused' (common/fused.py, CuPy), 'fused_prune' (fused with early exit vs pbest),
+'fused_screen' (two-pass screening: fused kernel on a frequency subset, full fused kernel only where the bound is below pbest; eager only).
 Optional GPU hash cache (common/gpu_hash.py) in eager mode: cache=True.
 """
 import time
@@ -48,6 +49,8 @@ class GpuPSO:
         self.trace = [] if record_trace else None
         if mode == "graph" and (cache or record_trace):
             raise ValueError("cache / trace need host syncs: use mode='eager'")
+        if mode == "graph" and evaluator == "fused_screen":
+            raise ValueError("fused_screen needs host syncs (survivor count): use mode='eager'")
         npd = S.npads
         cand = np.full((npd, 2 * npd - 1), -1, np.int64)
         for i in range(npd):
@@ -119,6 +122,8 @@ class GpuPSO:
             return torch_cost(self.S, m, p)
         if self.evaluator == "fused":
             return self.fused.cost(m, p)
+        if self.evaluator == "fused_screen":
+            return self.fused.screened_cost(m, p, pbest_flat)              # two-pass screening (e7b), host syncs: eager mode only
         return self.fused.cost(m, p, thr=pbest_flat)                       # fused_prune
 
     # ------------------------------------------------------------------ one iteration (capture-safe in eager/graph modes)

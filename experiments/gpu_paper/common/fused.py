@@ -50,7 +50,8 @@ extern "C" __global__ void fused_peak(const double2* __restrict__ Z, const int l
                                       const long long* __restrict__ models, const long long* __restrict__ ports, const int B,
                                       const long long* __restrict__ fidx, const int nf,
                                       const double* __restrict__ w, const int no,
-                                      const double* __restrict__ thr, unsigned long long* pk, const int early)
+                                      const double* __restrict__ thr, unsigned long long* pk, const int early,
+                                      double* curve, const int wc)
 {
     const int t = blockIdx.x*blockDim.x + threadIdx.x;
     const int b = blockIdx.y;
@@ -94,6 +95,7 @@ extern "C" __global__ void fused_peak(const double2* __restrict__ Z, const int l
             c = fmax(c, a);
         }
     } else c = 1e200;
+    if (wc) curve[(long long)b*nf + t] = c;             // optional per-frequency cost (argmax frequency for the screening subset)
     atomicMax(pk + b, (unsigned long long)__double_as_longlong(c));
 }
 
@@ -105,7 +107,8 @@ extern "C" __global__ void fused_peak_warp(const double2* __restrict__ Z, const 
                                       const long long* __restrict__ models, const long long* __restrict__ ports, const int B,
                                       const long long* __restrict__ fidx, const int nf,
                                       const double* __restrict__ w, const int no,
-                                      const double* __restrict__ thr, unsigned long long* pk, const int early)
+                                      const double* __restrict__ thr, unsigned long long* pk, const int early,
+                                      double* curve, const int wc)
 {
     extern __shared__ double2 sh[];
     const int lane = threadIdx.x, wib = threadIdx.y;
@@ -172,6 +175,7 @@ extern "C" __global__ void fused_peak_warp(const double2* __restrict__ Z, const 
             __syncwarp();
         }
     } else c = 1e200;
+    if (lane == 0 && wc) curve[(long long)b*nf + t] = c;
     if (lane == 0) atomicMax(pk + b, (unsigned long long)__double_as_longlong(c));
 }
 '''
@@ -206,6 +210,7 @@ class Fused:
         self.w = S.w.contiguous()
         self._mods = {}
         self._cZ, self._cD, self._cf, self._cw = _cp(self.Z), _cp(self.DINV), _cp(self.fidx), _cp(self.w)
+        self._cdummy = _cp(torch.zeros(1, dtype=torch.float64, device=DEV))
 
     @staticmethod
     def wpb(k):
@@ -226,7 +231,10 @@ class Fused:
             self._mods[key] = mod.get_function("fused_peak" if kind == "thread" else "fused_peak_warp")
         return self._mods[key]
 
-    def cost(self, m, p, thr=None):
+    def cost(self, m, p, thr=None, fidx=None, curve=None):
+        """peak cost per placement. fidx (LongTensor of global frequency indices) = evaluate only that frequency subset: the result is
+        then a lower bound of the full-band peak, computed with the very same arithmetic per frequency. curve (B, len(fidx)) float64,
+        zero-initialised by the caller, receives the per-frequency cost (not written by threads that exit early)."""
         S = self.S
         B, k = p.shape
         if k == 0:
@@ -238,15 +246,75 @@ class Fused:
         pk = torch.zeros(B, dtype=torch.int64, device=DEV)
         early = thr is not None
         th = (thr.to(torch.float64).contiguous() if early else torch.full((B,), np.inf, dtype=torch.float64, device=DEV))
+        cf, nf = (self._cf, S.nf) if fidx is None else (_cp(fidx), int(fidx.numel()))
+        cv = self._cdummy if curve is None else _cp(curve)
         kind = self.which(k)
         args = (self._cZ, np.int32(self.layout), np.int32(S.N), np.int32(S.F), self._cD, _cp(m), _cp(p), np.int32(B),
-                self._cf, np.int32(S.nf), self._cw, np.int32(S.n_obs), _cp(th), _cp(pk), np.int32(1 if early else 0))
+                cf, np.int32(nf), self._cw, np.int32(S.n_obs), _cp(th), _cp(pk), np.int32(1 if early else 0),
+                cv, np.int32(0 if curve is None else 1))
         fn = self._fn(k, kind)
         with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
             if kind == "thread":
-                fn(((S.nf + self.threads - 1) // self.threads, B, 1), (self.threads, 1, 1), args)
+                fn(((nf + self.threads - 1) // self.threads, B, 1), (self.threads, 1, 1), args)
             else:
                 wpb = self.wpb(k)
                 shm = wpb * (k * (k + 1) // 2 + k) * 16
-                fn(((S.nf + wpb - 1) // wpb, B, 1), (32, wpb, 1), args, shared_mem=shm)
+                fn(((nf + wpb - 1) // wpb, B, 1), (32, wpb, 1), args, shared_mem=shm)
         return pk.view(torch.float64)
+
+    # ---------------------------------------------------------------- two-pass screening (e7b)
+    SCREEN_STRIDE = 16          # every 16th ranking-band frequency ...
+    SCREEN_NLM = 16             # ... plus the 16 highest local maxima of the bare-PDN cost curve (and the band ends), as GPUAll's `fast` arm
+
+    def _screen_init(self):
+        S = self.S
+        bare = (S.zoo.index_select(0, S.fidx).abs() * S.w).amax(-1).cpu().numpy()          # bare-PDN weighted cost over the band
+        n = len(bare)
+        lm = [i for i in range(1, n - 1) if bare[i] >= bare[i - 1] and bare[i] >= bare[i + 1]]
+        lm = sorted(lm, key=lambda i: -bare[i])[:self.SCREEN_NLM]
+        sel = set(range(0, n, self.SCREEN_STRIDE)) | {0, n - 1} | set(lm)
+        self._band_idx = S.fidx.cpu().numpy()
+        self._sub_pos = set(int(i) for i in sel)                                           # positions inside the band
+        self._sub_t = None
+        self.n_seen = self.n_pass2 = 0
+
+    def _subset(self):
+        if self._sub_t is None:
+            self._sub_t = torch.as_tensor(self._band_idx[sorted(self._sub_pos)], device=DEV, dtype=torch.long)
+        return self._sub_t
+
+    def screened_cost(self, m, p, pbest):
+        """Exact PSO-equivalent cost with two passes. Pass 1: fused kernel on a frequency subset -> lower bound lb <= true peak.
+        Pass 2: the full-band fused kernel only for placements with lb < pbest. The others return lb, and lb >= pbest, so the true peak
+        (>= lb) is also >= pbest: the PSO's tests `c < pbest` (personal best) and the swarm minimum (<= every pbest) give the same result
+        as with the exact cost, so the trajectory is unchanged. Placements that are evaluated in pass 2 return their exact cost.
+        The per-frequency costs of pass 2 are used to add the argmax frequency of every evaluated placement to the subset (as `fast`).
+        Needs two host syncs per call (survivor count and the argmax update): eager mode only."""
+        B, k = p.shape
+        if k == 0:
+            return self.cost(m, p)
+        if not hasattr(self, "_sub_pos"):
+            self._screen_init()
+        fs = self._subset()
+        lb = self.cost(m, p, fidx=fs)
+        sel = (lb < pbest).nonzero(as_tuple=True)[0]
+        ns = int(sel.numel())                                                              # host sync
+        self.n_seen += B
+        self.n_pass2 += ns
+        if ns == 0:
+            return lb
+        curve = torch.zeros(ns, self.S.nf, dtype=torch.float64, device=DEV)
+        full = self.cost(m.index_select(0, sel), p.index_select(0, sel), curve=curve)
+        out = lb.clone()
+        out[sel] = full
+        am = torch.unique(curve.argmax(dim=1)).cpu().numpy()                               # host sync
+        new = set(int(a) for a in am) - self._sub_pos
+        if new:
+            self._sub_pos |= new
+            self._sub_t = None
+        return out
+
+    def screen_stats(self):
+        n = max(1, self.n_seen)
+        return dict(screen_seen=self.n_seen, screen_pass2=self.n_pass2, screened_frac=1.0 - self.n_pass2 / n,
+                    subset_size=len(getattr(self, "_sub_pos", ())))

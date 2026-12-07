@@ -8,6 +8,7 @@
 #   e0   bare CPU (Basic Python, NumPy, LAPACK solve) vs bare GPU (full inverse single/batched, Gauss-Jordan)     ~1 h    GPU + 1 core
 #   e6   multi-core CPU throughput (solve, numpy; 1..32 cores) vs GPU throughput                                    ~1.2 h  CPU 32 cores + GPU
 #   e7   fused kernel inside the PSO: torch vs fused vs fused_prune, time to target, pruned fraction                  ~0.5-1 h GPU
+#   e7b  two-pass screening evaluator (fused_screen) vs torch and fused, out/e7b_fused_screen                              ~2 h    GPU
 #   e8   CPU LAPACK-solve time to target on the GPUAll cells (AllCPU PSO, 50x15, 4 runs, canonical band)           ~2-4 h  CPU 28 cores
 #   cmp  e8 comparison table (CPU solve vs GPUAll gpu_numpy / woodbury_batch / fast, + e7 arms) and out/paper/      minutes
 # Env: PY, PDNS (pdn1..pdn4), FORCE=1 (start although other GPU jobs run), E8_SWARM (50x15), E8_PARALLEL (28), E8_CORES,
@@ -53,6 +54,7 @@ for st in "${S[@]}"; do
     e0)  step e0 "$PY" e0_baselines/bench_baselines.py --pdns "$PDNS" ${E0_ARGS:-} ;;
     e6)  step e6 "$PY" e6_cpu_throughput/bench_cpu_throughput.py --pdns "$PDNS" --seconds "${E6_SECONDS:-60}" ${E6_CORES:+--cores $E6_CORES} ;;
     e7)  step e7 "$PY" e7_fused_pso/bench_fused_pso.py --pdns "$PDNS" ${E7_ARGS:-} ;;
+    e7b) step e7b "$PY" e7_fused_pso/bench_fused_pso.py --pdns "$PDNS" --evaluators torch,fused,fused_screen --outname e7b_fused_screen ;;
     e8)  step e8 "$PY" e8_time_to_target/run_cpu_ttt.py --pdns "$PDNS" --swarm "${E8_SWARM:-50x15}" --parallel "${E8_PARALLEL:-28}" ${E8_CORES:+--cores $E8_CORES} ;;
     cmp) REDO=1 step cmp bash -c "\"$PY\" e8_time_to_target/compare_ttt.py --swarm \"${E8_SWARM:-50x15}\"; \"$PY\" make_paper_tables.py" ;;
     *)   echo "unknown step $st" ;;
