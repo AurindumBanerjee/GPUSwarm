@@ -18,6 +18,9 @@ src = {
     "e8_time_to_target/ttt_table.csv": "e8_ttt_table.csv", "e8_time_to_target/ttt_table.md": "e8_ttt_table.md",
     "e8_time_to_target/ttt_identity.csv": "e8_ttt_identity.csv",
     "e8_time_to_target/ttt_clean_estimate.csv": "e8_ttt_clean_estimate.csv",
+    "e8_time_to_target/ttt_per_run.csv": "e8_ttt_per_run.csv",
+    "e7b_fused_screen/summary.csv": "e7b_fused_screen_summary.csv", "e7b_fused_screen/identity.csv": "e7b_identity.csv",
+    "e0_baselines/pdn2_check.csv": "e0_pdn2_check.csv",
 }
 lines = ["# Paper results collected " + G.env_info()["time"], ""]
 for a, b in src.items():
@@ -49,5 +52,27 @@ try:
               e7.groupby(["pdn", "evaluator"])[["speedup_vs_torch", "pruned_frac", "success"]].mean().round(3).to_string()]
 except Exception as e:
     lines.append(f"e7: {e}")
+try:
+    r = pd.read_csv(os.path.join(G.OUT, "e7b_fused_screen/runs.csv"))
+    g = r.groupby(["pdn", "evaluator"])[["batch_wall_s", "n_evals"]].sum()
+    m = (1e3 * g.batch_wall_s / g.n_evals).unstack()
+    m["screen_vs_fused"], m["screen_vs_torch"] = m.fused / m.fused_screen, m.torch / m.fused_screen
+    m["screened_frac"] = r[r.evaluator == "fused_screen"].groupby("pdn").screened_frac.mean()
+    lines += ["", "## e7b two-pass screening: ms per evaluation (total wall / total evaluations), speed-ups, screened fraction",
+              m.round(4).to_string()]
+except Exception as e:
+    lines.append(f"e7b: {e}")
+try:
+    pr = pd.read_csv(os.path.join(G.OUT, "e8_time_to_target/ttt_per_run.csv"))
+    cols = ["measured_clean_s", "measured_loaded_s", "estimate_s", "gpu_numpy_s", "woodbury_batch_s", "fast_s"]
+    t = pr.groupby(["pdn", "level"])[cols].mean()
+    for c in ("gpu_numpy", "woodbury_batch", "fast"):
+        t["x_" + c] = t.measured_clean_s / t[c + "_s"]
+    t["gpu_successes"] = pr.groupby(["pdn", "level"]).gpuall_success.sum()
+    t["identical_clean"] = ((pr.same_evals_clean == True) & (pr.rel_best_clean <= 1e-9)).groupby([pr.pdn, pr.level]).sum()  # noqa: E712
+    lines += ["", "## e8 time per run (s, mean of 4), clean CPU vs GPUAll arms (paper uses measured_clean_s; measured_loaded_s is capped/shared)",
+              t.round(3).to_string()]
+except Exception as e:
+    lines.append(f"e8: {e}")
 open(os.path.join(P, "PAPER_RESULTS.md"), "w").write("\n".join(lines) + "\n")
 print("\n".join(lines))

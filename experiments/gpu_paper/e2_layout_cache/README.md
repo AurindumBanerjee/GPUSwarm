@@ -44,3 +44,6 @@ GPU hash cache (swarm 100x40, 480 iterations, 48 000 evaluations each):
 | 4 | 3338 | 3338 | 0 | 0 | 7.0 % | 0.25 | 6.7 | 15.8 |
 
 The GPU cache is correct on all four PDNs (hit counts equal the dict's, no wrong values, nothing dropped) but takes 6.7-6.9 ms per iteration against 0.25-0.27 ms for the dict (25-27x). With 6.5-9.0 % hits, the evaluation time it could save is hit rate x evaluation time = 0.4 / 1.0 / 1.9 / 1.1 ms per iteration (PDN 1-4), less than its own 6.7-6.9 ms (assumes evaluation cost proportional to the number of evaluated placements). Why the GPU variant is slow was not investigated. The failed 2026-12-04 attempt had measured 8.5-10.9 ms/iter (PDN 1) and 10.0 ms/iter (PDN 2) for the GPU cache; the difference to 6.9 / 6.8 ms was not investigated.
+
+## Cross-check with B = 50 on PDN 3/4 (2026-12-07; `out/b50/e2_layout_cache/{layout,cache}.csv`)
+The 2026-12-06 results above are complete (B capped per k). This repeats PDN 3/4 with `--B 50` (run while the clean e8 CPU jobs were running). FNN vs NNF gather: at k = 32 FNN is 12.1 / 12.4 ms vs 15.9 / 16.1 ms (PDN 3 / 4); at k = 2, 8 NNF is faster; at k = 16 they are within 7 %. The fused kernel is 5-18 % faster with layout 1 than layout 0. GPU hash: hits equal the dictionary (4299, 3338), 0 mismatches, 0 dropped, about 26-27x slower than the dictionary.

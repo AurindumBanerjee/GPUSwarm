@@ -1,4 +1,4 @@
-# Paper results collected 2026-12-07 06:17:09
+# Paper results collected 2026-12-07 23:11:55
 
 - e0_baselines_summary.csv: from out/e0_baselines/summary.csv
 - e0_baselines.png: from out/e0_baselines/speedup.png
@@ -10,6 +10,10 @@
 - e8_ttt_table.md: from out/e8_time_to_target/ttt_table.md
 - e8_ttt_identity.csv: from out/e8_time_to_target/ttt_identity.csv
 - e8_ttt_clean_estimate.csv: from out/e8_time_to_target/ttt_clean_estimate.csv
+- e8_ttt_per_run.csv: from out/e8_time_to_target/ttt_per_run.csv
+- e7b_fused_screen_summary.csv: from out/e7b_fused_screen/summary.csv
+- e7b_identity.csv: from out/e7b_fused_screen/identity.csv
+- e0_pdn2_check.csv: from out/e0_baselines/pdn2_check.csv
 
 ## e0 seconds per evaluation (median over k)
       cpu_numpy_s  cpu_solve_s  cpu_pure_python_s  gpu_numpy_s  gpu_numpy_batch_s  gpu_gauss_jordan_s
@@ -78,3 +82,28 @@ pdn3 fused                   4.012        0.814    0.458
 pdn4 fused                   3.622        0.481    1.000
      fused_prune             3.662        0.481    1.000
      torch                   1.000        0.481    1.000
+
+## e7b two-pass screening: ms per evaluation (total wall / total evaluations), speed-ups, screened fraction
+evaluator   fused  fused_screen   torch  screen_vs_fused  screen_vs_torch  screened_frac
+pdn                                                                                     
+pdn1       0.0286        0.0352  0.0598           0.8116           1.7003         0.7990
+pdn2       0.0729        0.0586  0.3141           1.2450           5.3643         0.8005
+pdn3       0.8082        0.3193  3.5724           2.5312          11.1879         0.8108
+pdn4       0.0174        0.0254  0.0608           0.6882           2.3966         0.4686
+
+## e8 time per run (s, mean of 4), clean CPU vs GPUAll arms (paper uses measured_clean_s; measured_loaded_s is capped/shared)
+            measured_clean_s  measured_loaded_s  estimate_s  gpu_numpy_s  woodbury_batch_s  fast_s  x_gpu_numpy  x_woodbury_batch    x_fast  gpu_successes  identical_clean
+pdn  level                                                                                                                                                                 
+pdn1 T1               83.506             94.684      62.277       13.646             0.327   0.354        6.119           255.030   236.114              4                4
+     T2               56.541             61.768      44.276        9.310             0.186   0.247        6.073           303.668   229.228              4                4
+     T3               34.428             35.773      26.617        5.591             0.120   0.139        6.158           287.842   247.498              4                4
+pdn2 T1             1009.581           1151.423     809.547      175.775            22.292   8.180        5.744            45.289   123.423              0                3
+     T2              655.808            768.733     507.488      106.999             5.807   2.683        6.129           112.933   244.429              4                3
+     T3              593.521            646.853     425.362       88.084             4.582   2.109        6.738           129.538   281.377              4                3
+     T4              444.240            500.941     331.606       66.440             2.094   1.121        6.686           212.101   396.361              4                0
+pdn3 T1             5073.995           1813.409    5080.776     1096.028            14.859   6.316        4.629           341.466   803.378              0                4
+     T2             5079.715           1807.380    5080.776     1094.279            14.807   6.295        4.642           343.072   806.989              0                4
+     T3             3241.216           1697.746    2860.274      615.904             3.909   1.928        5.263           829.109  1681.487              3                4
+pdn4 T1             1484.274           1391.318    1362.249      283.600             0.306   0.283        5.234          4851.887  5246.150              4                4
+     T2              276.506            293.700     238.954       51.932             0.044   0.047        5.324          6299.784  5879.926              4                4
+     T3               54.861             61.031      47.110        9.644             0.008   0.011        5.689          6495.556  5184.940              4                4

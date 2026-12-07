@@ -21,3 +21,21 @@ Conditions: GPU free of other users (started by the waiter at 0 GPU processes); 
 * **Fused thread kernel inside the PSO: 2.8-4.5x over torch on PDN 2-4** (3.3-4.5x on PDN 3/4 at most levels), 1.2-3.0x on PDN 1.
 * **In-kernel pruning gives no consistent time saving although 73-88 % of the entries are pruned** (PDN 1-3 T1/T2): fused_prune equals fused to within about 3 % except two PDN 1 50x15 cells (T1 3.44 vs 2.96; T3 0.70 vs 1.22, a ~0.13 s run where one-off start-up costs may dominate: hypothesis, not tested). The expected "low pruned fraction on PDN 1/4, higher on PDN 2/3" is **not** what was measured: PDN 1 prunes 73-86 %; PDN 4 is low (6-17 %) only where the target is reached with one capacitor (350-500 evaluations, T3).
 * PDN 3 at T1 and T2 mostly does not reach the target within the 40-capacitor budget (success 0 / 0.75); its times are fixed-budget runs.
+
+## e7b: two-pass screening, `fused_screen` (2026-12-07, run 20:40 onwards; `out/e7b_fused_screen/{summary,identity,runs}.csv`)
+Why: in `fused_prune` all threads of a placement start together and read the shared peak once, before any thread has written it, so they rarely exit early (hypothesis consistent with e7: 73-88 % prunable, no gain; not instrumented). `Fused.screened_cost(m, p, pbest)` instead runs the fused kernel on a frequency subset (every 16th band point, band ends, 16 highest local maxima of the bare PDN, plus the argmax frequency of every full evaluation) and the full band only where that lower bound is below `pbest`.
+Conditions: GPU free, other users' CPU 5 % on average; the host process pinned to core 0 while 9 e8 CPU jobs (later fewer) ran on cores 2-10. All kernels are compiled before timing. Same settings as e7 (4 runs per cell, swarms 50x15 and 100x40). Command: `bench_fused_pso.py --evaluators torch,fused,fused_screen --outname e7b_fused_screen`.
+
+ms per evaluation (total wall / total evaluations over all levels and both swarms):
+
+| PDN | torch | fused | fused_screen | screen vs fused | screen vs torch | screened fraction |
+|---|---|---|---|---|---|---|
+| 1 | 0.0598 | 0.0286 | 0.0352 | 0.81x | 1.70x | 80 % |
+| 2 | 0.314 | 0.0729 | 0.0586 | 1.25x | 5.36x | 80 % |
+| 3 | 3.57 | 0.808 | 0.319 | **2.53x** | **11.2x** | 81 % |
+| 4 | 0.0608 | 0.0174 | 0.0254 | 0.69x | 2.40x | 47 % |
+
+* Per cell (PDN, swarm, level), screen vs fused spans 0.69-0.98x (PDN 1), 0.75-1.56x (PDN 2), 0.79-2.81x (PDN 3), 0.68-0.69x (PDN 4): screening pays on PDN 3 (large N, five observation ports, long searches) and part of PDN 2, and costs time on PDN 1 and 4 (likely the second kernel launch and two host syncs per iteration; not profiled).
+* Identity: `fused_screen` equals `fused` bit for bit (best cost and evaluations) in **104/104** runs. Against `torch` 95/104 agree (1e-9 relative); the 9 exceptions are all PDN 2, differ by 1e-9 to 1.3e-8 in best cost and are the same ones plain `fused` shows.
+* Unit check of the bound: `supporting_codes/test_screened_cost.py`, 48/48 cases (run before the final version added `reset_screen()`).
+* `out/e7b_fused_screen_cold/` is the first run (09:55): kernels compiled inside the timed runs, mostly charged to `fused`. **Do not use its timings.** The e7 numbers above come from the first e7 code, which loaded the kernel anew in every run, so compare evaluators within one table, not across e7 and e7b.

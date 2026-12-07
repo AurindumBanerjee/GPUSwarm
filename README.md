@@ -25,7 +25,7 @@ and plots. Raw outputs and data (`*.mat`) are not tracked.
 | `GPUExperiments/` | current code of the GPU speed-up experiments: round 1 (`exp00`..`exp07`) and `round2/` (speed, search quality, validation); runs in `runs/gpu_experiments/` and `runs/gpu_round2/` |
 | `AllCPU/` | the four-PDN CPU study (own copy of the core; `CPUParallel`, `CPUSerial`, `common`); no CPU result folders on the server (checked 2026-12-03) |
 | `GPUAll/` | the AllCPU study on one GPU, six arms, plus greedy oracle and cost model; run completed 2026-11-14 03:36 IST (`GPUALL_DONE` in the log), see its README for results |
-| `experiments/gpu_paper/` | GPU-paper experiments e1-e5 (fused kernels, layout/cache, GPU-resident PSO, batching, roofline); code committed 2026-12-03; run on the server 2026-12-03/04: e1, e4, e5 complete, e2 and e3 partial (failures and open items in its `STATUS.md`) |
+| `experiments/gpu_paper/` | GPU-paper experiments e0-e8 (baselines, fused kernels, layout/cache, GPU-resident PSO, batching, roofline, CPU throughput, time to target): complete 2026-12-07 except e3, parked at PDN 1-3 (CUDA-graph capture only for k <= 16). e7b two-pass screening vs plain fused kernel: 0.81x / 1.25x / 2.5x / 0.69x per evaluation on PDN 1-4. Details in its `STATUS.md`; paper tables in `out/paper/` |
 | `post_run.py`, `post_run_out/` | post-run report (method tables, placement plots) for the 28-/21-port studies and its CSV/TXT output |
 | `propose_thresholds.py`, `verify_constraints.py` | helper scripts: propose targets from full-budget runs; check placement/objective/stopping rules on result records |
 | `run_queue*.sh`, `queue*.log` | sequential job queues of the early 28-/21-port studies and their logs (logs are not tracked) |
