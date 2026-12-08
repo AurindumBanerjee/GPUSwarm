@@ -1,4 +1,4 @@
-# Paper results collected 2026-12-07 23:11:55
+# Paper results collected 2026-12-08 09:18:20
 
 - e0_baselines_summary.csv: from out/e0_baselines/summary.csv
 - e0_baselines.png: from out/e0_baselines/speedup.png
@@ -107,3 +107,57 @@ pdn3 T1             5073.995           1813.409    5080.776     1096.028        
 pdn4 T1             1484.274           1391.318    1362.249      283.600             0.306   0.283        5.234          4851.887  5246.150              4                4
      T2              276.506            293.700     238.954       51.932             0.044   0.047        5.324          6299.784  5879.926              4                4
      T3               54.861             61.031      47.110        9.644             0.008   0.011        5.689          6495.556  5184.940              4                4
+
+## Target levels PDN 3 / 4, band B5G (PDN 3 in ratio units)
+ pdn band level  threshold  unit     floor       bare    g
+pdn3  B5G    T1   1.125584 ratio  1.000000   2.255844 0.10
+pdn3  B5G    T2   1.313961 ratio  1.000000   2.255844 0.25
+pdn3  B5G    T3   1.627922 ratio  1.000000   2.255844 0.50
+pdn4  B5G    T1  25.382033   ohm 12.417845 142.059724 0.10
+pdn4  B5G    T2  44.828315   ohm 12.417845 142.059724 0.25
+pdn4  B5G    T3  77.238785   ohm 12.417845 142.059724 0.50
+
+## e9 50x15 run to plateau: stop count and best value per patience rule
+ pdn swarm patience  seeds  stop_caps_median  stop_caps_min  stop_caps_max  best_median   best_min   best_max  time_median_s
+pdn1 50x15       12     10              20.0             20             20     0.043492   0.040612   0.045539         2.9815
+pdn1 50x15        6     10              18.5             17             20     0.043492   0.040612   0.045539         2.6370
+pdn1 50x15     none     10              20.0             20             20     0.043492   0.040612   0.045539         2.9815
+pdn2 50x15       12     10              27.0             18             27   120.517022 118.979031 123.128138        10.3735
+pdn2 50x15        6     10              14.5              8             27   122.218686 118.979031 144.678619         2.0640
+pdn2 50x15     none     10              27.0             27             27   120.517022 116.985125 123.128138        10.5230
+pdn3 50x15       12     10              24.0             18             46     1.463148   1.321142   1.628149         9.8010
+pdn3 50x15        6     10              14.0             10             32     1.493391   1.321150   1.661932         2.6470
+pdn3 50x15     none     10              68.0             68             68     1.439394   1.321140   1.463171       201.0865
+pdn4 50x15       12     10              60.0             46             78    10.636893   9.668590  13.120576       163.3575
+pdn4 50x15        6     10              40.0             29             76    11.478227   9.668590  13.122917        50.6780
+pdn4 50x15     none     10              78.0             78             78    10.465477   9.305369  11.727289       335.5820
+
+## e9 50x15 target levels reached when every capacitor count is visited
+ pdn swarm level  threshold patience  seeds  reached  fraction  caps_median  caps_min  caps_max
+pdn1 50x15    T1   0.045000     none     10        9       0.9          8.0       6.0       9.0
+pdn1 50x15    T2   0.050000     none     10       10       1.0          6.0       5.0       7.0
+pdn1 50x15    T3   0.060000     none     10       10       1.0          4.0       3.0       5.0
+pdn2 50x15    T1 120.000000     none     10        4       0.4         12.5       9.0      22.0
+pdn2 50x15    T2 125.000000     none     10       10       1.0         13.5       5.0      23.0
+pdn2 50x15    T3 130.000000     none     10       10       1.0         11.5       5.0      23.0
+pdn2 50x15    T4 140.000000     none     10       10       1.0          7.5       4.0      18.0
+pdn3 50x15    T1   1.125584     none     10        0       0.0          NaN       NaN       NaN
+pdn3 50x15    T2   1.313961     none     10        0       0.0          NaN       NaN       NaN
+pdn3 50x15    T3   1.627922     none     10       10       1.0          7.5       4.0      20.0
+pdn4 50x15    T1  25.382033     none     10       10       1.0          4.0       3.0       8.0
+pdn4 50x15    T2  44.828315     none     10       10       1.0          1.5       1.0       2.0
+pdn4 50x15    T3  77.238785     none     10       10       1.0          1.0       1.0       1.0
+
+## e9 50x15 seeds below their reference level
+ pdn swarm  run unit  reference       best  below_pct  first_caps_below  best_caps                                     reference_source
+pdn2 50x15    8  ohm 117.180000 116.985125   0.166304                25         26 lowest peak reached in earlier long runs (PSO_PCB28)
+pdn4 50x15    1  ohm  12.417845  10.483328  15.578521                15         57      median of 3 untargeted searches (spread 14.5 %)
+pdn4 50x15    2  ohm  12.417845  11.727289   5.560998                74         78      median of 3 untargeted searches (spread 14.5 %)
+pdn4 50x15    3  ohm  12.417845  10.461130  15.757286                30         50      median of 3 untargeted searches (spread 14.5 %)
+pdn4 50x15    4  ohm  12.417845  10.469824  15.687274                33         72      median of 3 untargeted searches (spread 14.5 %)
+pdn4 50x15    5  ohm  12.417845   9.337803  24.803355                44         78      median of 3 untargeted searches (spread 14.5 %)
+pdn4 50x15    6  ohm  12.417845   9.872102  20.500680                11         72      median of 3 untargeted searches (spread 14.5 %)
+pdn4 50x15    7  ohm  12.417845   9.945120  19.912672                19         64      median of 3 untargeted searches (spread 14.5 %)
+pdn4 50x15    8  ohm  12.417845  10.646207  14.266873                19         67      median of 3 untargeted searches (spread 14.5 %)
+pdn4 50x15    9  ohm  12.417845   9.305369  25.064542                20         74      median of 3 untargeted searches (spread 14.5 %)
+pdn4 50x15   10  ohm  12.417845  10.627580  14.416877                51         70      median of 3 untargeted searches (spread 14.5 %)

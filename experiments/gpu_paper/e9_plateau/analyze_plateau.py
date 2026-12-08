@@ -115,7 +115,7 @@ for pdn, cp in C.groupby("pdn"):
         ax.annotate(name, xy=(1.0, v), xycoords=("axes fraction", "data"), fontsize=7, va="center")
     ax.set_yscale("log")
     ax.set_xlabel("capacitor count")
-    ax.set_ylabel("best peak so far (PDN 3: ratio to rail floors)" if pdn == "pdn3" else "best peak so far (ohm)")
+    ax.set_ylabel("best peak so far (PDN 3: ratio to rail references)" if pdn == "pdn3" else "best peak so far (ohm)")
     ax.set_title(f"{pdn}: run to plateau (band = min-max)")
     ax.legend(fontsize=8)
     fig.tight_layout()

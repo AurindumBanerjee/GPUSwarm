@@ -9,5 +9,15 @@ Question: with no target and no early stop, how low does the peak go, how many c
 
 Limits: a plateau of this PSO at these swarm sizes is not a proven minimum. `fast` is not trajectory-identical to the exact arms in every PDN 3/4 run (see `GPUAll/README.md`), so seed-by-seed values need not equal e8's.
 
-## Results
-Not yet available; see `../STATUS.md`.
+## Results: 50x15, 10 seeds (finished 2026-12-08 01:03, no errors; 200x40 still running)
+Source: `../out/paper/e9_plateau_50x15{.csv,.pdf,_stops.csv,_targets.csv,_below_reference.csv,_pdn3_seeds.csv}`. PDN 3 in ratio units, others in ohm.
+
+| PDN | best, all counts: median (min to max) | patience 6: median stop / best | patience 12: median stop / best | targets, seeds reaching (median capacitors) |
+|---|---|---|---|---|
+| 1 | 0.04349 (0.04061 to 0.04554) | 18.5 / 0.04349 | 20 / 0.04349 | T1 9/10 (8), T2 10/10 (6), T3 10/10 (4) |
+| 2 | 120.52 (116.99 to 123.13) | 14.5 / 122.22 | 27 / 120.52 | T1 4/10 (12.5), T2 10/10 (13.5), T3 10/10 (11.5), T4 10/10 (7.5) |
+| 3 | 1.439 (1.321 to 1.463) | 14 / 1.493 | 24 / 1.463 | T1 0/10, T2 0/10, T3 10/10 (7.5) |
+| 4 | 10.47 (9.31 to 11.73) | 40 / 11.48 | 60 / 10.64 | T1 10/10 (4), T2 10/10 (1.5), T3 10/10 (1) |
+
+**Reference levels** (the stored "floors"), by origin: PDN 1 0.0405 and PDN 2 117.18 ohm are the lowest peaks of earlier studies; PDN 3 is ratio 1, each rail from 3 untargeted searches (best for mer1, pll1v0, mphyvdd; median for mer2, pll1v8); PDN 4 12.418 ohm is the median of 3 untargeted searches (spread 14.5 %).
+Seeds below their reference: PDN 2 seed 8 only (116.99 ohm); PDN 4 all 10 seeds (5.6 to 25.1 % below); PDN 1 and 3 none. PDN 3 best ratio per seed is 1.321 to 1.463, so T2 (1.314) is missed by at least 0.5 %.

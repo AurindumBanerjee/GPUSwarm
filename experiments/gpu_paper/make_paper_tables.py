@@ -22,6 +22,9 @@ src = {
     "e7b_fused_screen/summary.csv": "e7b_fused_screen_summary.csv", "e7b_fused_screen/identity.csv": "e7b_identity.csv",
     "e0_baselines/pdn2_check.csv": "e0_pdn2_check.csv",
 }
+if os.path.exists(os.path.join(G.OUT, "e10_patience/table.csv")):        # e10 (early stopping), once compare_patience.py has run
+    src.update({f"e10_patience/{n}": f"e10_{n}" for n in ("table.csv", "table.md", "identity.csv", "per_run.csv")})
+    src.update({f"e10b_fused_patience/{n}.csv": f"e10b_{n}.csv" for n in ("summary", "identity")})
 lines = ["# Paper results collected " + G.env_info()["time"], ""]
 for a, b in src.items():
     s = os.path.join(G.OUT, a)
@@ -74,5 +77,34 @@ try:
               t.round(3).to_string()]
 except Exception as e:
     lines.append(f"e8: {e}")
+# written straight into out/paper by supporting_codes/target_levels.py and e9_plateau/paper_outputs.py
+tables = [("target_levels.csv", "## Target levels PDN 3 / 4, band B5G (PDN 3 in ratio units)", None)]
+for sw in ("50x15", "200x40"):
+    if os.path.exists(os.path.join(P, f"e9_plateau_{sw}.csv")):
+        tables += [(f"e9_plateau_{sw}_stops.csv", f"## e9 {sw} run to plateau: stop count and best value per patience rule", None),
+                   (f"e9_plateau_{sw}_targets.csv", f"## e9 {sw} target levels reached when every capacitor count is visited", "none"),
+                   (f"e9_plateau_{sw}_below_reference.csv", f"## e9 {sw} seeds below their reference level", None)]
+for name, title, cols in tables:
+    try:
+        d = pd.read_csv(os.path.join(P, name), dtype={"patience": str})
+        if cols:
+            d = d[d.patience == cols]
+        lines += ["", title, d.to_string(index=False)]
+    except Exception as e:
+        lines.append(f"{name}: {e}")
+if os.path.exists(os.path.join(G.OUT, "e10_patience/table.csv")):
+    t = pd.read_csv(os.path.join(G.OUT, "e10_patience/table.csv"))
+    lines += ["", "## e10 early stopping (no target), AllCPU PSO: per PDN and arm (check the runs column before comparing means)",
+              t.round(4).to_string(index=False)]
+    try:
+        r = pd.read_csv(os.path.join(G.OUT, "e10b_fused_patience/runs.csv"))
+        g = r.groupby(["pdn", "evaluator"])[["batch_wall_s", "n_evals"]].sum()
+        m = (1e3 * g.batch_wall_s / g.n_evals).unstack()
+        m["fused_vs_torch"], m["screen_vs_fused"] = m.torch / m.fused, m.fused / m.fused_screen
+        m["screened_frac"] = r[r.evaluator == "fused_screen"].groupby("pdn").screened_frac.mean()
+        lines += ["", "## e10b GPU-resident PSO (c1 = c2 = 2.0) under early stopping: ms per evaluation, speed-ups, screened fraction",
+                  m.round(4).to_string()]
+    except Exception as e:
+        lines.append(f"e10b: {e}")
 open(os.path.join(P, "PAPER_RESULTS.md"), "w").write("\n".join(lines) + "\n")
 print("\n".join(lines))
