@@ -1,0 +1,17 @@
+pdn,swarm,level,run,identical
+pdn1,50x15,patience,1,True
+pdn1,50x15,patience,2,True
+pdn1,50x15,patience,3,True
+pdn1,50x15,patience,4,True
+pdn2,50x15,patience,1,True
+pdn2,50x15,patience,2,True
+pdn2,50x15,patience,3,True
+pdn2,50x15,patience,4,False
+pdn3,50x15,patience,1,True
+pdn3,50x15,patience,2,True
+pdn3,50x15,patience,3,True
+pdn3,50x15,patience,4,True
+pdn4,50x15,patience,1,True
+pdn4,50x15,patience,2,True
+pdn4,50x15,patience,3,True
+pdn4,50x15,patience,4,True

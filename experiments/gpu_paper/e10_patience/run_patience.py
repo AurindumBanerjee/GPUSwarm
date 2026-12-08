@@ -132,6 +132,7 @@ def cpu_schedule():
 
 
 def gpu_all():
+    import gp_common  # noqa: F401  (puts GPUAll/ on sys.path)
     import gpuall_eval as GE
     for arm in args.arms.split(","):
         for pdn in args.pdns.split(","):

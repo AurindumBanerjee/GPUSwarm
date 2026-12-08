@@ -1,6 +1,6 @@
 """
 e10 comparison -- per PDN and arm: mean time per run under early stopping, evaluations, capacitor count where the run stopped and the
-best count, best cost; speed-up over cpu_solve; identity per run against cpu_solve (same evaluation count, best cost to 1e-9 relative).
+best count, best cost; speed-up over cpu_solve (runs with equal evaluation counts only); identity per run against cpu_solve (same evaluation count, best cost to 1e-9 relative).
 Also the GPU-resident PSO arms of e10b (out/e10b_fused_patience/runs.csv: torch / fused / fused_screen, own PSO variant
 c1 = c2 = 2.0 -- compared only with each other).
 Outputs: out/e10_patience/{per_run.csv, table.csv, table.md, identity.csv}
@@ -34,8 +34,15 @@ t = df.groupby(["pdn", "swarm", "arm"]).agg(runs=("run", "count"), wall_mean_s=(
                                             wall_max_s=("wall_s", "max"), evals=("evals", "mean"), stop_caps=("stop_caps", "mean"),
                                             best_caps=("best_caps", "mean"), best_mean=("best", "mean"), best_min=("best", "min"),
                                             stagnated=("stagnated", "mean")).reset_index()
-cpu = t[t.arm == "cpu_solve"].set_index(["pdn", "swarm"])["wall_mean_s"]
-t["speedup_vs_cpu_solve"] = [cpu.get((a, b), np.nan) / w for a, b, w in zip(t.pdn, t.swarm, t.wall_mean_s)]
+# speed-up from paired runs only: a run counts if the arm did the same number of evaluations as cpu_solve on it
+cpu = df[df.arm == "cpu_solve"].set_index(["pdn", "swarm", "run"])
+sp, np_ = [], []
+for r in t.itertuples():
+    g = df[(df.arm == r.arm) & (df.pdn == r.pdn) & (df.swarm == r.swarm)].set_index(["pdn", "swarm", "run"])
+    k = [i for i in g.index.intersection(cpu.index) if g.loc[i].evals == cpu.loc[i].evals]
+    sp.append(sum(cpu.loc[i].wall_s for i in k) / sum(g.loc[i].wall_s for i in k) if k else np.nan)
+    np_.append(len(k))
+t["paired_runs"], t["speedup_vs_cpu_solve"] = np_, sp
 t.to_csv(os.path.join(OUT, "table.csv"), index=False)
 piv = t.pivot_table(index=["pdn", "swarm"], columns="arm", values=["wall_mean_s", "speedup_vs_cpu_solve"])
 try:
@@ -43,7 +50,7 @@ try:
 except Exception:
     md = piv.round(3).to_string()
 open(os.path.join(OUT, "table.md"), "w").write(
-    f"e10: early stopping (patience; no target), AllCPU PSO, mean wall time per run and speed-up over cpu_solve\n\n{md}\n")
+    f"e10: early stopping (patience; no target), AllCPU PSO, mean wall time per run (all runs) and speed-up over cpu_solve (runs with the same evaluation count as cpu_solve)\n\n{md}\n")
 ident = []
 c = df[df.arm == "cpu_solve"].set_index(["pdn", "swarm", "run"])
 for arm in sorted(set(df.arm) - {"cpu_solve"}):
@@ -52,8 +59,9 @@ for arm in sorted(set(df.arm) - {"cpu_solve"}):
         a, b = c.loc[k], g.loc[k]
         ident.append(dict(arm=arm, pdn=k[0], swarm=k[1], run=k[2], same_evals=bool(a.evals == b.evals),
                           rel_best=float(abs(a.best - b.best) / max(abs(a.best), 1e-30))))
+        ident[-1]["match"] = ident[-1]["same_evals"] and ident[-1]["rel_best"] <= 1e-9
 idf = pd.DataFrame(ident)
 idf.to_csv(os.path.join(OUT, "identity.csv"), index=False)
 print(t.round(4).to_string())
 if len(idf):
-    print(idf.groupby(["arm", "pdn"]).same_evals.agg(["sum", "count"]).to_string())
+    print(idf.groupby(["arm", "pdn"])[["same_evals", "match"]].agg(["sum", "count"]).to_string())

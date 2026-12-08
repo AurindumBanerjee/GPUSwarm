@@ -1,4 +1,4 @@
-# Paper results collected 2026-12-08 09:18:20
+# Paper results collected 2026-12-08 19:00:37
 
 - e0_baselines_summary.csv: from out/e0_baselines/summary.csv
 - e0_baselines.png: from out/e0_baselines/speedup.png
@@ -14,6 +14,12 @@
 - e7b_fused_screen_summary.csv: from out/e7b_fused_screen/summary.csv
 - e7b_identity.csv: from out/e7b_fused_screen/identity.csv
 - e0_pdn2_check.csv: from out/e0_baselines/pdn2_check.csv
+- e10_table.csv: from out/e10_patience/table.csv
+- e10_table.md: from out/e10_patience/table.md
+- e10_identity.csv: from out/e10_patience/identity.csv
+- e10_per_run.csv: from out/e10_patience/per_run.csv
+- e10b_summary.csv: from out/e10b_fused_patience/summary.csv
+- e10b_identity.csv: from out/e10b_fused_patience/identity.csv
 
 ## e0 seconds per evaluation (median over k)
       cpu_numpy_s  cpu_solve_s  cpu_pure_python_s  gpu_numpy_s  gpu_numpy_batch_s  gpu_gauss_jordan_s
@@ -161,3 +167,85 @@ pdn4 50x15    7  ohm  12.417845   9.945120  19.912672                19         
 pdn4 50x15    8  ohm  12.417845  10.646207  14.266873                19         67      median of 3 untargeted searches (spread 14.5 %)
 pdn4 50x15    9  ohm  12.417845   9.305369  25.064542                20         74      median of 3 untargeted searches (spread 14.5 %)
 pdn4 50x15   10  ohm  12.417845  10.627580  14.416877                51         70      median of 3 untargeted searches (spread 14.5 %)
+
+## e9 200x40 run to plateau: stop count and best value per patience rule
+ pdn  swarm patience  seeds  stop_caps_median  stop_caps_min  stop_caps_max  best_median   best_min   best_max  time_median_s
+pdn1 200x40       12     10              20.0             20             20     0.040549   0.039838   0.040790        21.8660
+pdn1 200x40        6     10              18.0             17             20     0.040549   0.039838   0.040790        17.0360
+pdn1 200x40     none     10              20.0             20             20     0.040549   0.039838   0.040790        21.8660
+pdn2 200x40       12     10              27.0             23             27   117.188823 115.473255 117.708027        76.7545
+pdn2 200x40        6     10              17.5             11             25   117.628533 115.473255 119.214318        24.9145
+pdn2 200x40     none     10              27.0             27             27   117.085857 115.473255 117.708027        78.0385
+pdn3 200x40       12     10              32.0             20             50     1.249104   1.059360   1.315488       179.9025
+pdn3 200x40        6     10              16.0             10             28     1.306829   1.243144   1.372237        26.0710
+pdn3 200x40     none     10              68.0             68             68     1.242564   1.058998   1.315419      1624.1570
+pdn4 200x40       12     10              71.0             49             78     7.550008   6.249665   9.037230      2059.3330
+pdn4 200x40        6     10              47.0             37             76     8.324761   6.503665  10.161963       697.7455
+pdn4 200x40     none     10              78.0             78             78     7.550008   6.249665   9.037230      2648.3360
+
+## e9 200x40 target levels reached when every capacitor count is visited
+ pdn  swarm level  threshold patience  seeds  reached  fraction  caps_median  caps_min  caps_max
+pdn1 200x40    T1   0.045000     none     10       10       1.0          6.5       6.0       7.0
+pdn1 200x40    T2   0.050000     none     10       10       1.0          5.0       4.0       5.0
+pdn1 200x40    T3   0.060000     none     10       10       1.0          3.0       3.0       3.0
+pdn2 200x40    T1 120.000000     none     10       10       1.0          7.0       4.0      13.0
+pdn2 200x40    T2 125.000000     none     10       10       1.0          6.0       3.0      10.0
+pdn2 200x40    T3 130.000000     none     10       10       1.0          6.0       3.0      10.0
+pdn2 200x40    T4 140.000000     none     10       10       1.0          4.0       3.0       6.0
+pdn3 200x40    T1   1.125584     none     10        3       0.3         26.0      26.0      29.0
+pdn3 200x40    T2   1.313961     none     10        9       0.9          9.0       4.0      33.0
+pdn3 200x40    T3   1.627922     none     10       10       1.0          3.0       2.0       6.0
+pdn4 200x40    T1  25.382033     none     10       10       1.0          2.0       2.0       3.0
+pdn4 200x40    T2  44.828315     none     10       10       1.0          1.0       1.0       1.0
+pdn4 200x40    T3  77.238785     none     10       10       1.0          1.0       1.0       1.0
+
+## e9 200x40 seeds below their reference level
+ pdn  swarm  run unit  reference       best  below_pct  first_caps_below  best_caps                                     reference_source
+pdn1 200x40    1  ohm   0.040500   0.039838   1.635708                 9         14   lowest peak reached in earlier studies (PSO_REF21)
+pdn1 200x40    2  ohm   0.040500   0.040020   1.185320                10         13   lowest peak reached in earlier studies (PSO_REF21)
+pdn1 200x40    5  ohm   0.040500   0.040248   0.622790                10         15   lowest peak reached in earlier studies (PSO_REF21)
+pdn1 200x40    6  ohm   0.040500   0.039932   1.401307                10         13   lowest peak reached in earlier studies (PSO_REF21)
+pdn1 200x40    9  ohm   0.040500   0.040433   0.164922                14         14   lowest peak reached in earlier studies (PSO_REF21)
+pdn2 200x40    2  ohm 117.180000 116.900460   0.238556                13         18 lowest peak reached in earlier long runs (PSO_PCB28)
+pdn2 200x40    3  ohm 117.180000 116.212400   0.825738                23         26 lowest peak reached in earlier long runs (PSO_PCB28)
+pdn2 200x40    7  ohm 117.180000 115.473255   1.456516                14         21 lowest peak reached in earlier long runs (PSO_PCB28)
+pdn2 200x40    8  ohm 117.180000 117.128082   0.044306                26         27 lowest peak reached in earlier long runs (PSO_PCB28)
+pdn2 200x40    9  ohm 117.180000 117.043632   0.116374                19         27 lowest peak reached in earlier long runs (PSO_PCB28)
+pdn2 200x40   10  ohm 117.180000 117.024235   0.132928                22         27 lowest peak reached in earlier long runs (PSO_PCB28)
+pdn4 200x40    1  ohm  12.417845   9.037230  27.223843                16         78      median of 3 untargeted searches (spread 14.5 %)
+pdn4 200x40    2  ohm  12.417845   6.503665  47.626462                 7         70      median of 3 untargeted searches (spread 14.5 %)
+pdn4 200x40    3  ohm  12.417845   7.712121  37.894856                 6         61      median of 3 untargeted searches (spread 14.5 %)
+pdn4 200x40    4  ohm  12.417845   8.640426  30.419278                13         60      median of 3 untargeted searches (spread 14.5 %)
+pdn4 200x40    5  ohm  12.417845   8.106708  34.717276                 7         64      median of 3 untargeted searches (spread 14.5 %)
+pdn4 200x40    6  ohm  12.417845   6.774682  45.443983                 5         53      median of 3 untargeted searches (spread 14.5 %)
+pdn4 200x40    7  ohm  12.417845   8.144748  34.410937                 7         66      median of 3 untargeted searches (spread 14.5 %)
+pdn4 200x40    8  ohm  12.417845   6.864299  44.722299                 8         54      median of 3 untargeted searches (spread 14.5 %)
+pdn4 200x40    9  ohm  12.417845   6.249665  49.671904                 5         63      median of 3 untargeted searches (spread 14.5 %)
+pdn4 200x40   10  ohm  12.417845   7.387895  40.505824                12         57      median of 3 untargeted searches (spread 14.5 %)
+
+## e10 early stopping (no target), AllCPU PSO: per PDN and arm (check the runs column before comparing means)
+ pdn swarm            arm  runs  wall_mean_s  wall_min_s  wall_max_s   evals  stop_caps  best_caps  best_mean  best_min  stagnated  paired_runs  speedup_vs_cpu_solve
+pdn1 50x15      cpu_solve     4     231.8659    127.0590    281.6780 14062.5      18.75      16.00     0.0423    0.0406        0.5            4                1.0000
+pdn1 50x15           fast     4       2.5435      1.9304      3.0044 14062.5      18.75      16.00     0.0423    0.0406        0.5            4               91.1605
+pdn1 50x15      gpu_numpy     4      41.9883     37.8171     44.9913 14062.5      18.75      16.00     0.0423    0.0406        0.5            4                5.5222
+pdn1 50x15 woodbury_batch     4       5.3133      3.8580      6.3774 14062.5      18.75      16.00     0.0423    0.0406        0.5            4               43.6388
+pdn2 50x15      cpu_solve     4     536.9026    365.0110   1012.5402  9187.5      12.25      10.50   138.7559  123.1282        1.0            4                1.0000
+pdn2 50x15           fast     4       2.4650      0.4950      8.1912  9187.5      12.25      10.50   138.7559  123.1282        1.0            4              217.8064
+pdn2 50x15      gpu_numpy     4      80.1600     50.2942    161.4106  9187.5      12.25      10.50   138.7559  123.1282        1.0            4                6.6979
+pdn2 50x15 woodbury_batch     4       5.5710      0.6254     20.0534  9187.5      12.25      10.50   138.7559  123.1282        1.0            4               96.3741
+pdn3 50x15      cpu_solve     4    5208.1278   3249.5485   9393.1662 12750.0      17.00      17.00     1.5282    1.4620        1.0            4                1.0000
+pdn3 50x15           fast     4       6.6226      1.2296     20.6927 12750.0      17.00      17.00     1.5282    1.4620        1.0            4              786.4182
+pdn3 50x15      gpu_numpy     4    1108.1536    651.2109   2089.3670 12750.0      17.00      17.00     1.5282    1.4620        1.0            4                4.6998
+pdn3 50x15 woodbury_batch     4      14.7939      2.2010     47.8245 12750.0      17.00      17.00     1.5282    1.4620        1.0            4              352.0450
+pdn4 50x15      cpu_solve     4   12140.5776  11777.7366  12380.9833 29437.5      39.25      38.75    12.3094   11.4613        1.0            4                1.0000
+pdn4 50x15           fast     4      39.3495     17.7969     49.6254 27562.5      36.75      36.75    12.3268   11.4613        1.0            3              261.3239
+pdn4 50x15      gpu_numpy     4    2516.5685   1981.3245   2740.6397 27562.5      36.75      36.75    12.3268   11.4613        1.0            3                4.5122
+pdn4 50x15 woodbury_batch     4      83.2779     35.9248    105.0668 27562.5      36.75      36.75    12.3268   11.4613        1.0            3              122.7546
+
+## e10b GPU-resident PSO (c1 = c2 = 2.0) under early stopping: ms per evaluation, speed-ups, screened fraction
+evaluator   fused  fused_screen   torch  fused_vs_torch  screen_vs_fused  screened_frac
+pdn                                                                                    
+pdn1       0.1023        0.0880  0.4066          3.9750           1.1618         0.7593
+pdn2       0.1708        0.1306  0.8076          4.7288           1.3078         0.7512
+pdn3       0.2071        0.1428  0.9020          4.3558           1.4505         0.7540
+pdn4       1.5230        0.8582  5.6863          3.7335           1.7747         0.7307
