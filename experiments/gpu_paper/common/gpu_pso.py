@@ -31,10 +31,11 @@ GRAPH_KMAX_TORCH = 16          # largest capacitor count whose torch-evaluator s
 
 class GpuPSO:
     def __init__(self, S, P=50, I=15, R=1, max_caps=40, patience=6, warm_pct=20, evaluator="torch", mode="eager",
-                 seed=12345, check_every=1, cache=False, record_trace=False):
+                 seed=12345, check_every=1, cache=False, record_trace=False, patience_tol=1e-12):
         self.S, self.P, self.I, self.R = S, P, I, R
         self.max_caps = min(max_caps, S.npads)
         self.patience, self.nw = patience, int(round(P * warm_pct / 100.0))
+        self.patience_tol = patience_tol          # relative gain needed to reset the stall counter (AllCPU uses 1e-3)
         self.mode, self.seed, self.check_every = mode, seed, max(1, check_every)
         self.evaluator = evaluator
         self.fused = None
@@ -235,7 +236,7 @@ class GpuPSO:
                         break
             prev = self.gpos.clone()
             gb = self.gbest.clone()
-            impr = (gb < best * (1 - 1e-12)).cpu().numpy()
+            impr = (gb < best * (1 - self.patience_tol)).cpu().numpy()
             best = torch.minimum(best, gb)
             stall = np.where(impr, 0, stall + 1)
             active &= stall < self.patience

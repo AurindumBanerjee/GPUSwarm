@@ -32,6 +32,10 @@ ap.add_argument("--levels", default="all", help="comma list (T1,T2,...) or 'all'
 ap.add_argument("--runs", type=int, default=4)
 ap.add_argument("--evaluators", default="torch,fused,fused_prune")
 ap.add_argument("--max-caps", type=int, default=40)
+ap.add_argument("--no-target", action="store_true",
+                help="early-stopping mode (e10b): no target, stop after --patience capacitor counts without a --patience-tol relative gain")
+ap.add_argument("--patience", type=int, default=6)
+ap.add_argument("--patience-tol", type=float, default=1e-12, help="1e-3 = AllCPU's rule; 1e-12 = the original e7/e7b behaviour")
 ap.add_argument("--outname", default="e7_fused_pso", help="output folder under out/ (e7b uses e7b_fused_screen)")
 args = ap.parse_args()
 OUT = G.outdir(args.outname)
@@ -78,15 +82,18 @@ for key in args.pdns.split(","):
     S = G.Setup(key)
     warm_up(S)
     levels = sorted(S.levels) if args.levels == "all" else [l for l in args.levels.split(",") if l in S.levels]
+    if args.no_target:
+        levels = ["patience"]
     print(f"\n== {key} {S.band} levels {levels}", flush=True)
     for sw in args.swarms.split(","):
         P, I = (int(x) for x in sw.split("x"))
         for lv in levels:
-            thr = float(S.levels[lv])
+            thr = float("-inf") if args.no_target else float(S.levels[lv])
             for ev in args.evaluators.split(","):
                 for run in range(1, args.runs + 1):
                     try:
-                        pso = CountingPSO(S, P=P, I=I, R=1, max_caps=args.max_caps, evaluator=ev, mode="eager", seed=12345 + run * 10000)
+                        pso = CountingPSO(S, P=P, I=I, R=1, max_caps=args.max_caps, evaluator=ev, mode="eager", seed=12345 + run * 10000,
+                                          patience=args.patience, patience_tol=args.patience_tol)
                         r = pso.run(thr)[0]
                         if ev == "fused_screen":      # screened fraction = placements that never reached the full-band pass (pass 1 bound >= pbest)
                             r.update(pso.fused.screen_stats())

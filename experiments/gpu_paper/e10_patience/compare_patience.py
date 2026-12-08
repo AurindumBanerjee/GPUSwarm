@@ -1,0 +1,59 @@
+"""
+e10 comparison -- per PDN and arm: mean time per run under early stopping, evaluations, capacitor count where the run stopped and the
+best count, best cost; speed-up over cpu_solve; identity per run against cpu_solve (same evaluation count, best cost to 1e-9 relative).
+Also the GPU-resident PSO arms of e10b (out/e10b_fused_patience/runs.csv: torch / fused / fused_screen, own PSO variant
+c1 = c2 = 2.0 -- compared only with each other).
+Outputs: out/e10_patience/{per_run.csv, table.csv, table.md, identity.csv}
+"""
+import glob
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
+import numpy as np                     # noqa: E402
+import pandas as pd                    # noqa: E402
+import gp_common as G                  # noqa: E402
+
+OUT = G.outdir("e10_patience")
+rows = []
+for f in glob.glob(os.path.join(OUT, "*", "*", "*", "results_long.jsonl")):
+    arm, swarm, pdn = f.split(os.sep)[-4:-1]
+    for line in open(f):
+        if not line.strip():
+            continue
+        r = json.loads(line)
+        rows.append(dict(arm=arm, swarm=swarm, pdn=pdn, run=int(r["run_id"]), wall_s=r["total_wall_time_s"],
+                         evals=r["n_fitness_evals"], best=r["best_cost"], best_caps=r["best_n_caps"],
+                         stop_caps=(r.get("curve_caps") or [None])[-1], stagnated=r.get("stagnated")))
+df = pd.DataFrame(rows)
+if df.empty:
+    sys.exit("no e10 records")
+df.to_csv(os.path.join(OUT, "per_run.csv"), index=False)
+t = df.groupby(["pdn", "swarm", "arm"]).agg(runs=("run", "count"), wall_mean_s=("wall_s", "mean"), wall_min_s=("wall_s", "min"),
+                                            wall_max_s=("wall_s", "max"), evals=("evals", "mean"), stop_caps=("stop_caps", "mean"),
+                                            best_caps=("best_caps", "mean"), best_mean=("best", "mean"), best_min=("best", "min"),
+                                            stagnated=("stagnated", "mean")).reset_index()
+cpu = t[t.arm == "cpu_solve"].set_index(["pdn", "swarm"])["wall_mean_s"]
+t["speedup_vs_cpu_solve"] = [cpu.get((a, b), np.nan) / w for a, b, w in zip(t.pdn, t.swarm, t.wall_mean_s)]
+t.to_csv(os.path.join(OUT, "table.csv"), index=False)
+piv = t.pivot_table(index=["pdn", "swarm"], columns="arm", values=["wall_mean_s", "speedup_vs_cpu_solve"])
+try:
+    md = piv.round(3).to_markdown()
+except Exception:
+    md = piv.round(3).to_string()
+open(os.path.join(OUT, "table.md"), "w").write(
+    f"e10: early stopping (patience; no target), AllCPU PSO, mean wall time per run and speed-up over cpu_solve\n\n{md}\n")
+ident = []
+c = df[df.arm == "cpu_solve"].set_index(["pdn", "swarm", "run"])
+for arm in sorted(set(df.arm) - {"cpu_solve"}):
+    g = df[df.arm == arm].set_index(["pdn", "swarm", "run"])
+    for k in c.index.intersection(g.index):
+        a, b = c.loc[k], g.loc[k]
+        ident.append(dict(arm=arm, pdn=k[0], swarm=k[1], run=k[2], same_evals=bool(a.evals == b.evals),
+                          rel_best=float(abs(a.best - b.best) / max(abs(a.best), 1e-30))))
+idf = pd.DataFrame(ident)
+idf.to_csv(os.path.join(OUT, "identity.csv"), index=False)
+print(t.round(4).to_string())
+if len(idf):
+    print(idf.groupby(["arm", "pdn"]).same_evals.agg(["sum", "count"]).to_string())
