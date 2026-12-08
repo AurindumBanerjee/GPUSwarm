@@ -35,16 +35,19 @@ t = df.groupby(["pdn", "swarm", "arm"]).agg(runs=("run", "count"), wall_mean_s=(
                                             best_caps=("best_caps", "mean"), best_mean=("best", "mean"), best_min=("best", "min"),
                                             stagnated=("stagnated", "mean")).reset_index()
 # speed-up from paired runs only: a run counts if the arm did the same number of evaluations as cpu_solve on it
-cpu = df[df.arm == "cpu_solve"].set_index(["pdn", "swarm", "run"])
-sp, np_ = [], []
-for r in t.itertuples():
-    g = df[(df.arm == r.arm) & (df.pdn == r.pdn) & (df.swarm == r.swarm)].set_index(["pdn", "swarm", "run"])
-    k = [i for i in g.index.intersection(cpu.index) if g.loc[i].evals == cpu.loc[i].evals]
-    sp.append(sum(cpu.loc[i].wall_s for i in k) / sum(g.loc[i].wall_s for i in k) if k else np.nan)
-    np_.append(len(k))
-t["paired_runs"], t["speedup_vs_cpu_solve"] = np_, sp
+for base, col, ncol in (("cpu_solve", "speedup_vs_cpu_solve", "paired_runs"), ("cpu_clean", "speedup_vs_cpu_clean", "paired_runs_clean")):
+    cpu = df[df.arm == base].set_index(["pdn", "swarm", "run"])
+    if cpu.empty:
+        continue
+    sp, np_ = [], []
+    for r in t.itertuples():
+        g = df[(df.arm == r.arm) & (df.pdn == r.pdn) & (df.swarm == r.swarm)].set_index(["pdn", "swarm", "run"])
+        k = [i for i in g.index.intersection(cpu.index) if g.loc[i].evals == cpu.loc[i].evals]
+        sp.append(sum(cpu.loc[i].wall_s for i in k) / sum(g.loc[i].wall_s for i in k) if k else np.nan)
+        np_.append(len(k))
+    t[ncol], t[col] = np_, sp
 t.to_csv(os.path.join(OUT, "table.csv"), index=False)
-piv = t.pivot_table(index=["pdn", "swarm"], columns="arm", values=["wall_mean_s", "speedup_vs_cpu_solve"])
+piv = t.pivot_table(index=["pdn", "swarm"], columns="arm", values=[c for c in ("wall_mean_s", "speedup_vs_cpu_solve", "speedup_vs_cpu_clean") if c in t])
 try:
     md = piv.round(3).to_markdown()
 except Exception:

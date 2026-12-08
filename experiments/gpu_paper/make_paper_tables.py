@@ -25,6 +25,7 @@ src = {
 if os.path.exists(os.path.join(G.OUT, "e10_patience/table.csv")):        # e10 (early stopping), once compare_patience.py has run
     src.update({f"e10_patience/{n}": f"e10_{n}" for n in ("table.csv", "table.md", "identity.csv", "per_run.csv")})
     src.update({f"e10b_fused_patience/{n}.csv": f"e10b_{n}.csv" for n in ("summary", "identity")})
+    src.update({"e10_patience/e9_vs_e10.csv": "e10_vs_e9.csv", "e10_trace/pdn4_run3.json": "e10_trace_pdn4_run3.json"})
 lines = ["# Paper results collected " + G.env_info()["time"], ""]
 for a, b in src.items():
     s = os.path.join(G.OUT, a)

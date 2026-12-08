@@ -1,0 +1,26 @@
+{
+ "pdn": "pdn4",
+ "run": 3,
+ "unique_placements": 19078,
+ "first_difference": {
+  "n_caps": 25,
+  "iteration": 4,
+  "particle": 4,
+  "comparison": "pbest",
+  "cpu_takes_new": true,
+  "gpu_takes_new": false,
+  "cpu_new": 12.421687688923086,
+  "cpu_incumbent": 12.42168768892309,
+  "cpu_signed_rel": -2.860089359651665e-16,
+  "gpu_new": 12.421687688923079,
+  "gpu_incumbent": 12.421687688923077,
+  "gpu_signed_rel": 1.4300446798258338e-16,
+  "same_ordered_placement": false,
+  "same_placement_set": false,
+  "new_cpu_vs_gpu_rel": 5.720178719303331e-16,
+  "incumbent_cpu_vs_gpu_rel": 1.0010312758780826e-15
+ },
+ "max_cpu_vs_gpu_rel_up_to_split": 3.953998433364356e-13,
+ "counts_checked_against_cpu_run": 24,
+ "max_rel_replay_vs_stored_cpu_curve": 0.0
+}

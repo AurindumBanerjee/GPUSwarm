@@ -35,7 +35,7 @@ PDN 4 speed-ups use runs 1, 2 and 4 (run 3 did different work, see below).
 ### Identity against CPU solve (same evaluation count and best cost to 1e-9): 37 of 48
 * PDN 1 and 3: 24/24.
 * PDN 2: 4/12. The other 8 have the same evaluation count and differ by at most 1e-8 relative in best cost.
-* PDN 4: 9/12. Run 3 diverges in all three GPU arms, which agree with each other. Curves are equal up to 24 capacitors; at 25 the CPU has 12.41420 ohm and the GPU 12.41970 ohm. The CPU run stops at 39 capacitors (29250 evaluations, best 12.348), the GPU runs at 29 (21750, best 12.418). Cause not investigated (a rounding-level tie in the search is a guess).
+* PDN 4: 9/12. Run 3 diverges in all three GPU arms, which agree with each other. Curves are equal up to 24 capacitors; at 25 the CPU has 12.41420 ohm and the GPU 12.41970 ohm. The CPU run stops at 39 capacitors (29250 evaluations, best 12.348), the GPU runs at 29 (21750, best 12.418). Cause: a rounding-level tie (traced, see Checks).
 
 ### Where the runs stop and what they reach (CPU solve runs 1-4), against e9 (10 seeds, 50x15)
 | PDN | stop capacitors | best: median (min to max) | e9 median: patience 6 / all counts | runs reaching targets |
@@ -57,3 +57,10 @@ PDN 1-3 in ohm, ohm, ratio; PDN 4 in ohm. PDN 2 runs 2-4 stop early at about 144
 
 PDN 4 run 3 stopped at the 60-capacitor limit, not by patience. Identity: 15/16; the exception is PDN 2 run 4 (torch against fused, 1.1e-8 relative, same evaluations); fused and screening agree in 16/16.
 Screening is faster than plain fused on all four here, unlike e7b (slower on PDN 1 and 4); the runs differ in stop rule, and the reason was not profiled.
+
+## Checks (2026-12-08)
+**e9 against e10, seeds 1-4, 50x15** (`supporting_codes/check_e9_vs_e10.py`, `../out/paper/e10_vs_e9.csv`): e9's post-hoc patience-6 result equals e10's live `fast` and `woodbury_batch` runs in 16/16 each (stop count, best count, evaluations, best cost to 1e-9), so the post-hoc and live rules agree. Against `gpu_numpy` it is 13/16 and against `cpu_solve` 12/16: the PDN 2 differences are at most 7e-9 relative with equal counts, and the one real difference is PDN 4 run 3.
+
+**PDN 4 run 3, CPU against GPU** (`supporting_codes/trace_divergence.py`, `../out/paper/e10_trace_pdn4_run3.json`): the first PSO comparison with a different outcome is at 25 capacitors, iteration 4, particle 4 (0-based), personal best. Two different placements have the same cost to rounding: CPU new - incumbent = -2.9e-16 relative (takes the new one), GPU +1.4e-16 (keeps the old one). Up to that point CPU and GPU costs agree to 4e-13 relative over every evaluation, and the replay reproduces the stored CPU curve exactly for counts 1-24. **A near-tie, not a real difference between the evaluators.** Method: rerun with `woodbury_batch`; `gpu_numpy` and `fast` end at the same result but were not traced.
+
+**CPU rerun on an idle machine** (`supporting_codes/run_e10_cpu_clean.sh`, started 19:53): `out/e10_patience/cpu_clean/`, 16 runs, 4 at a time (2 per socket), starting at load 0.34. Clean speed-ups (`speedup_vs_cpu_clean`) are added when it finishes; the speed-ups above are still the under-load ones.

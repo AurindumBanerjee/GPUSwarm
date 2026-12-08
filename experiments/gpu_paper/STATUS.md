@@ -17,12 +17,13 @@ Newest first. Times in IST. Update this file with every code change, run and res
 | e4 batching | done | complete 2026-12-04 03:04 IST (16096 s) | batching 6.2x on PDN 4, none/negative on PDN 2-3; streams 0.99x, same_results False |
 | e5 roofline + cost model | done | complete 2026-12-04 (533 s) | fused ~23 % of roof; decision = thread kernel in all rows |
 | e9 run to plateau | done 2026-12-07 | 50x15 **done** 2026-12-08 01:03; 200x40 **done** 2026-12-08 13:16 (10 seeds each) | median best, all counts, 200x40 vs 50x15: PDN 1 0.0406 vs 0.0435 ohm, PDN 2 117.1 vs 120.5 ohm, PDN 3 1.243 vs 1.439, PDN 4 7.55 vs 10.47 ohm |
-| e10 early stopping | done 2026-12-08 | CPU, GPU arms and e10b **done** (GPU arms rerun after an import fix, finished 18:49) | paired speed-up of `fast` over CPU solve 91 / 218 / 786 / 261x on PDN 1-4 (CPU under load); identity 37/48, only PDN 4 run 3 diverges beyond rounding |
+| e10 early stopping | done 2026-12-08 | CPU, GPU arms and e10b **done** (GPU arms rerun after an import fix, finished 18:49) | paired speed-up of `fast` over CPU solve 91 / 218 / 786 / 261x on PDN 1-4 (CPU under load); identity 37/48, only PDN 4 run 3 diverges beyond rounding (traced: a ~3e-16 tie); clean CPU rerun running |
 
 Open items: (1) e3 stays **parked** (graph capture limit k <= 16; PDN 4 superseded by e7); (2) a failed graph capture still breaks the random generator (only avoided, not repaired); (3) e4 streams: per-PDN costs not stored, global RNG shared by threads (hypothesis); (4) why screening is slower than plain fused on PDN 1/4 was not profiled.
 
 ## Log
 
+- **2026-12-08 19:57 IST, e10 checks.** e9 post-hoc = e10 live patience 6 (16/16 `fast`, 16/16 `woodbury_batch`); PDN 4 run 3 split is a ~3e-16 tie at 25 capacitors (`e10_patience/README.md`). Clean CPU rerun started 19:53 (`run_e10_cpu_clean.out`, ends `E10_CPU_CLEAN_DONE`).
 - **2026-12-08 19:00 IST, e10 results published** (`e10_patience/README.md`, `out/paper/e10*`). Fixed the GPU-arm import error; speed-ups now use only runs with equal evaluation counts.
 - **2026-12-08 18:58 IST, e9 200x40 results published** (`out/paper/e9_plateau_200x40*`, `e9_plateau/README.md`).
 - **2026-12-08 09:20 IST, e9 50x15 results published** (`out/paper/e9_plateau_50x15*`, `e9_plateau/README.md`). e10 CPU runs finished 03:54; e10 GPU queue waits for e9 200x40.

@@ -51,6 +51,8 @@ def log(*x):
 
 def out_dir(arm, swarm, pdn):
     import gp_common as G
+    if arm == "cpu_solve":                                     # E10_SUBDIR keeps a CPU rerun apart, e.g. cpu_clean
+        arm = os.environ.get("E10_SUBDIR") or arm
     return os.path.join(G.OUT, "e10_patience", arm, swarm, pdn)
 
 
@@ -115,7 +117,7 @@ def cpu_schedule():
         while jobs and free:
             pdn, k = jobs.pop(0)
             c = free.pop(0)
-            lf = open(os.path.join(logs, f"cpu_solve_{args.swarm}_{pdn}_run{k}.log"), "w")
+            lf = open(os.path.join(logs, f"{os.environ.get('E10_SUBDIR') or 'cpu_solve'}_{args.swarm}_{pdn}_run{k}.log"), "w")
             p = subprocess.Popen(["taskset", "-c", str(c), sys.executable, os.path.abspath(__file__), "--job", pdn, str(k),
                                   "cpu_solve", args.swarm, "--patience", str(args.patience), "--patience-tol", str(args.patience_tol)],
                                  stdout=lf, stderr=subprocess.STDOUT)
