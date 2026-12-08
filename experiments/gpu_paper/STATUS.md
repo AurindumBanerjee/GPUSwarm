@@ -16,12 +16,13 @@ Newest first. Times in IST. Update this file with every code change, run and res
 | e3 resident PSO + CUDA Graphs | done; capture bug fixed (gpu_pso.py:72); graph only for k <= 16 | **parked**: PDN 1-3 complete 2026-12-06; PDN 4 not run (GPU memory taken by another user's jobs) | graph 0.30-1.01x host; fused 3.5-4.6x on PDN 2/3; identity 24/24 |
 | e4 batching | done | complete 2026-12-04 03:04 IST (16096 s) | batching 6.2x on PDN 4, none/negative on PDN 2-3; streams 0.99x, same_results False |
 | e5 roofline + cost model | done | complete 2026-12-04 (533 s) | fused ~23 % of roof; decision = thread kernel in all rows |
-| e9 run to plateau | done 2026-12-07 | 50x15 **done** 2026-12-08 01:03 (10 seeds); 200x40 running | median patience-6 loss vs all counts: PDN 4 11.48 vs 10.47 ohm, PDN 3 1.493 vs 1.439, PDN 2 122.2 vs 120.5 ohm, PDN 1 none |
+| e9 run to plateau | done 2026-12-07 | 50x15 **done** 2026-12-08 01:03; 200x40 **done** 2026-12-08 13:16 (10 seeds each) | median best, all counts, 200x40 vs 50x15: PDN 1 0.0406 vs 0.0435 ohm, PDN 2 117.1 vs 120.5 ohm, PDN 3 1.243 vs 1.439, PDN 4 7.55 vs 10.47 ohm |
 | e10 early stopping | done 2026-12-08 | CPU **done** 03:54 (16 runs); GPU arms and e10b queued behind e9 200x40 | no comparison yet |
 
 Open items: (1) e3 stays **parked** (graph capture limit k <= 16; PDN 4 superseded by e7); (2) a failed graph capture still breaks the random generator (only avoided, not repaired); (3) e4 streams: per-PDN costs not stored, global RNG shared by threads (hypothesis); (4) why screening is slower than plain fused on PDN 1/4 was not profiled.
 
 ## Log
+n- **2026-12-08 19:15 IST, e9 200x40 results published** (`out/paper/e9_plateau_200x40*`, `e9_plateau/README.md`).
 
 - **2026-12-08 09:20 IST, e9 50x15 results published** (`out/paper/e9_plateau_50x15*`, `e9_plateau/README.md`). e10 CPU runs finished 03:54; e10 GPU queue waits for e9 200x40.
 - **2026-12-08 00:20 IST, target levels of PDN 3/4 (B5G) extracted and checked** against floor + g (bare - floor): all six match exactly (`out/paper/target_levels.csv`). e9 still running; its report script `e9_plateau/paper_outputs.py` written.
