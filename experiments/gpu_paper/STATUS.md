@@ -23,8 +23,8 @@ Open items: (1) e3 stays **parked** (graph capture limit k <= 16; PDN 4 supersed
 
 ## Log
 
-- **2026-12-08 19:30 IST, e10 results published** (`e10_patience/README.md`, `out/paper/e10*`). Fixed the GPU-arm import error; speed-ups now use only runs with equal evaluation counts.
-- **2026-12-08 19:15 IST, e9 200x40 results published** (`out/paper/e9_plateau_200x40*`, `e9_plateau/README.md`).
+- **2026-12-08 19:00 IST, e10 results published** (`e10_patience/README.md`, `out/paper/e10*`). Fixed the GPU-arm import error; speed-ups now use only runs with equal evaluation counts.
+- **2026-12-08 18:58 IST, e9 200x40 results published** (`out/paper/e9_plateau_200x40*`, `e9_plateau/README.md`).
 - **2026-12-08 09:20 IST, e9 50x15 results published** (`out/paper/e9_plateau_50x15*`, `e9_plateau/README.md`). e10 CPU runs finished 03:54; e10 GPU queue waits for e9 200x40.
 - **2026-12-08 00:20 IST, target levels of PDN 3/4 (B5G) extracted and checked** against floor + g (bare - floor): all six match exactly (`out/paper/target_levels.csv`). e9 still running; its report script `e9_plateau/paper_outputs.py` written.
 - **2026-12-07 23:30 IST, e9 run-to-plateau added and started** (`e9_plateau/`, launcher `supporting_codes/run_e9.sh`): no target, no patience, all capacitor counts, GPUAll `fast`, 10 seeds, swarms 50x15 then 200x40; waits while another process is on the GPU. Smoke test (1 seed, 50x15, all four PDNs) passed; PDN 3 seed 1 reaches 1.46199, the value of the e8 CPU run without early stop.
