@@ -1,4 +1,4 @@
-# Paper results collected 2026-12-08 19:00:37
+# Paper results collected 2026-12-09 01:11:12
 
 - e0_baselines_summary.csv: from out/e0_baselines/summary.csv
 - e0_baselines.png: from out/e0_baselines/speedup.png
@@ -20,6 +20,8 @@
 - e10_per_run.csv: from out/e10_patience/per_run.csv
 - e10b_summary.csv: from out/e10b_fused_patience/summary.csv
 - e10b_identity.csv: from out/e10b_fused_patience/identity.csv
+- e10_vs_e9.csv: from out/e10_patience/e9_vs_e10.csv
+- e10_trace_pdn4_run3.json: from out/e10_trace/pdn4_run3.json
 
 ## e0 seconds per evaluation (median over k)
       cpu_numpy_s  cpu_solve_s  cpu_pure_python_s  gpu_numpy_s  gpu_numpy_batch_s  gpu_gauss_jordan_s
@@ -224,23 +226,27 @@ pdn4 200x40    9  ohm  12.417845   6.249665  49.671904                 5        
 pdn4 200x40   10  ohm  12.417845   7.387895  40.505824                12         57      median of 3 untargeted searches (spread 14.5 %)
 
 ## e10 early stopping (no target), AllCPU PSO: per PDN and arm (check the runs column before comparing means)
- pdn swarm            arm  runs  wall_mean_s  wall_min_s  wall_max_s   evals  stop_caps  best_caps  best_mean  best_min  stagnated  paired_runs  speedup_vs_cpu_solve
-pdn1 50x15      cpu_solve     4     231.8659    127.0590    281.6780 14062.5      18.75      16.00     0.0423    0.0406        0.5            4                1.0000
-pdn1 50x15           fast     4       2.5435      1.9304      3.0044 14062.5      18.75      16.00     0.0423    0.0406        0.5            4               91.1605
-pdn1 50x15      gpu_numpy     4      41.9883     37.8171     44.9913 14062.5      18.75      16.00     0.0423    0.0406        0.5            4                5.5222
-pdn1 50x15 woodbury_batch     4       5.3133      3.8580      6.3774 14062.5      18.75      16.00     0.0423    0.0406        0.5            4               43.6388
-pdn2 50x15      cpu_solve     4     536.9026    365.0110   1012.5402  9187.5      12.25      10.50   138.7559  123.1282        1.0            4                1.0000
-pdn2 50x15           fast     4       2.4650      0.4950      8.1912  9187.5      12.25      10.50   138.7559  123.1282        1.0            4              217.8064
-pdn2 50x15      gpu_numpy     4      80.1600     50.2942    161.4106  9187.5      12.25      10.50   138.7559  123.1282        1.0            4                6.6979
-pdn2 50x15 woodbury_batch     4       5.5710      0.6254     20.0534  9187.5      12.25      10.50   138.7559  123.1282        1.0            4               96.3741
-pdn3 50x15      cpu_solve     4    5208.1278   3249.5485   9393.1662 12750.0      17.00      17.00     1.5282    1.4620        1.0            4                1.0000
-pdn3 50x15           fast     4       6.6226      1.2296     20.6927 12750.0      17.00      17.00     1.5282    1.4620        1.0            4              786.4182
-pdn3 50x15      gpu_numpy     4    1108.1536    651.2109   2089.3670 12750.0      17.00      17.00     1.5282    1.4620        1.0            4                4.6998
-pdn3 50x15 woodbury_batch     4      14.7939      2.2010     47.8245 12750.0      17.00      17.00     1.5282    1.4620        1.0            4              352.0450
-pdn4 50x15      cpu_solve     4   12140.5776  11777.7366  12380.9833 29437.5      39.25      38.75    12.3094   11.4613        1.0            4                1.0000
-pdn4 50x15           fast     4      39.3495     17.7969     49.6254 27562.5      36.75      36.75    12.3268   11.4613        1.0            3              261.3239
-pdn4 50x15      gpu_numpy     4    2516.5685   1981.3245   2740.6397 27562.5      36.75      36.75    12.3268   11.4613        1.0            3                4.5122
-pdn4 50x15 woodbury_batch     4      83.2779     35.9248    105.0668 27562.5      36.75      36.75    12.3268   11.4613        1.0            3              122.7546
+ pdn swarm            arm  runs  wall_mean_s  wall_min_s  wall_max_s   evals  stop_caps  best_caps  best_mean  best_min  stagnated  paired_runs  speedup_vs_cpu_solve  paired_runs_clean  speedup_vs_cpu_clean
+pdn1 50x15      cpu_clean     4     151.9737    136.0485    161.4319 14062.5      18.75      16.00     0.0423    0.0406        0.5            4                1.5257                  4                1.0000
+pdn1 50x15      cpu_solve     4     231.8659    127.0590    281.6780 14062.5      18.75      16.00     0.0423    0.0406        0.5            4                1.0000                  4                0.6554
+pdn1 50x15           fast     4       2.5435      1.9304      3.0044 14062.5      18.75      16.00     0.0423    0.0406        0.5            4               91.1605                  4               59.7501
+pdn1 50x15      gpu_numpy     4      41.9883     37.8171     44.9913 14062.5      18.75      16.00     0.0423    0.0406        0.5            4                5.5222                  4                3.6194
+pdn1 50x15 woodbury_batch     4       5.3133      3.8580      6.3774 14062.5      18.75      16.00     0.0423    0.0406        0.5            4               43.6388                  4               28.6025
+pdn2 50x15      cpu_clean     4     369.4917    242.2800    722.9484  9187.5      12.25      10.50   138.7559  123.1282        1.0            4                1.4531                  4                1.0000
+pdn2 50x15      cpu_solve     4     536.9026    365.0110   1012.5402  9187.5      12.25      10.50   138.7559  123.1282        1.0            4                1.0000                  4                0.6882
+pdn2 50x15           fast     4       2.4650      0.4950      8.1912  9187.5      12.25      10.50   138.7559  123.1282        1.0            4              217.8064                  4              149.8925
+pdn2 50x15      gpu_numpy     4      80.1600     50.2942    161.4106  9187.5      12.25      10.50   138.7559  123.1282        1.0            4                6.6979                  4                4.6094
+pdn2 50x15 woodbury_batch     4       5.5710      0.6254     20.0534  9187.5      12.25      10.50   138.7559  123.1282        1.0            4               96.3741                  4               66.3238
+pdn3 50x15      cpu_clean     4    4253.5525   2461.6751   7877.5943 12750.0      17.00      17.00     1.5282    1.4620        1.0            4                1.2244                  4                1.0000
+pdn3 50x15      cpu_solve     4    5208.1278   3249.5485   9393.1662 12750.0      17.00      17.00     1.5282    1.4620        1.0            4                1.0000                  4                0.8167
+pdn3 50x15           fast     4       6.6226      1.2296     20.6927 12750.0      17.00      17.00     1.5282    1.4620        1.0            4              786.4182                  4              642.2790
+pdn3 50x15      gpu_numpy     4    1108.1536    651.2109   2089.3670 12750.0      17.00      17.00     1.5282    1.4620        1.0            4                4.6998                  4                3.8384
+pdn3 50x15 woodbury_batch     4      14.7939      2.2010     47.8245 12750.0      17.00      17.00     1.5282    1.4620        1.0            4              352.0450                  4              287.5202
+pdn4 50x15      cpu_clean     4   10661.5481  10386.9624  11097.0857 29437.5      39.25      38.75    12.3094   11.4613        1.0            4                1.1387                  4                1.0000
+pdn4 50x15      cpu_solve     4   12140.5776  11777.7366  12380.9833 29437.5      39.25      38.75    12.3094   11.4613        1.0            4                1.0000                  4                0.8782
+pdn4 50x15           fast     4      39.3495     17.7969     49.6254 27562.5      36.75      36.75    12.3268   11.4613        1.0            3              261.3239                  3              231.0817
+pdn4 50x15      gpu_numpy     4    2516.5685   1981.3245   2740.6397 27562.5      36.75      36.75    12.3268   11.4613        1.0            3                4.5122                  3                3.9900
+pdn4 50x15 woodbury_batch     4      83.2779     35.9248    105.0668 27562.5      36.75      36.75    12.3268   11.4613        1.0            3              122.7546                  3              108.5486
 
 ## e10b GPU-resident PSO (c1 = c2 = 2.0) under early stopping: ms per evaluation, speed-ups, screened fraction
 evaluator   fused  fused_screen   torch  fused_vs_torch  screen_vs_fused  screened_frac

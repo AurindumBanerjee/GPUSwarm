@@ -22,17 +22,18 @@ Status: see `../STATUS.md`.
 Sources: `../out/paper/e10_{table.csv,table.md,per_run.csv,identity.csv}`, `../out/paper/e10b_{summary,identity}.csv`, `../out/paper/PAPER_RESULTS.md`.
 
 ### Time per run and speed-up over CPU solve
-| PDN | CPU solve s: mean (min to max) | gpu_numpy | woodbury_batch | fast |
-|---|---|---|---|---|
-| 1 | 232 (127 to 282) | 5.5x | 43.6x | 91x |
-| 2 | 537 (365 to 1013) | 6.7x | 96x | 218x |
-| 3 | 5208 (3250 to 9393) | 4.7x | 352x | 786x |
-| 4 | 12141 (11778 to 12381) | 4.5x | 123x | 261x |
+| PDN | Clean CPU solve s: mean (min to max) | Under-load CPU solve s | gpu_numpy: clean (under-load) | woodbury_batch: clean (under-load) | fast: clean (under-load) |
+|---|---|---|---|---|---|
+| 1 | 152 (136 to 161) | 232 (127 to 282) | 3.62x (5.52x) | 28.6x (43.6x) | 59.8x (91.2x) |
+| 2 | 369 (242 to 723) | 537 (365 to 1013) | 4.61x (6.70x) | 66.3x (96.4x) | 149.9x (217.8x) |
+| 3 | 4254 (2462 to 7878) | 5208 (3250 to 9393) | 3.84x (4.70x) | 287.5x (352.0x) | 642.3x (786.4x) |
+| 4 | 10662 (10387 to 11097) | 12141 (11778 to 12381) | 3.99x (4.51x) | 108.5x (122.8x) | 231.1x (261.3x) |
 
 PDN 4 speed-ups use runs 1, 2 and 4 (run 3 did different work, see below).
-**CPU times are under load:** the CPU runs shared the machine with each other (and with e9). Only PDN 1 run 1 ran without the other CPU jobs: 9.4 ms per evaluation against 18.6 to 18.8 ms in PDN 1 runs 2-4. The speed-ups are therefore higher than against an unloaded CPU; by how much on PDN 2-4 was not measured.
+**Clean vs under-load CPU:** the initial `cpu_solve` run shared the machine with up to 15 parallel CPU jobs and e9 (only PDN 1 run 1 ran solo). The clean rerun (`cpu_clean`, `supporting_codes/run_e10_cpu_clean.sh`, `out/e10_patience/cpu_clean/`, `logs/e10_cpu_clean_load.log`) ran 16/16 jobs (4 at a time, 2 per socket on cores 0,1,16,17) with 0 other-user processes and 0% other-user CPU across all 32 10-minute samples. Under-load `cpu_solve` was 1.53x, 1.45x, 1.22x, and 1.14x slower than `cpu_clean` on PDN 1--4.
 
-### Identity against CPU solve (same evaluation count and best cost to 1e-9): 37 of 48
+### Identity against CPU solve (same evaluation count and best cost to 1e-9): 37 of 48 (GPU arms), 16 of 16 (`cpu_clean` vs `cpu_solve`)
+* `cpu_clean` vs `cpu_solve`: **16/16** bit-for-bit identical (`rel_best = 0.0`, `same_evals = True`).
 * PDN 1 and 3: 24/24.
 * PDN 2: 4/12. The other 8 have the same evaluation count and differ by at most 1e-8 relative in best cost.
 * PDN 4: 9/12. Run 3 diverges in all three GPU arms, which agree with each other. Curves are equal up to 24 capacitors; at 25 the CPU has 12.41420 ohm and the GPU 12.41970 ohm. The CPU run stops at 39 capacitors (29250 evaluations, best 12.348), the GPU runs at 29 (21750, best 12.418). Cause: a rounding-level tie (traced, see Checks).
@@ -63,4 +64,4 @@ Screening is faster than plain fused on all four here, unlike e7b (slower on PDN
 
 **PDN 4 run 3, CPU against GPU** (`supporting_codes/trace_divergence.py`, `../out/paper/e10_trace_pdn4_run3.json`): the first PSO comparison with a different outcome is at 25 capacitors, iteration 4, particle 4 (0-based), personal best. Two different placements have the same cost to rounding: CPU new - incumbent = -2.9e-16 relative (takes the new one), GPU +1.4e-16 (keeps the old one). Up to that point CPU and GPU costs agree to 4e-13 relative over every evaluation, and the replay reproduces the stored CPU curve exactly for counts 1-24. **A near-tie, not a real difference between the evaluators.** Method: rerun with `woodbury_batch`; `gpu_numpy` and `fast` end at the same result but were not traced.
 
-**CPU rerun on an idle machine** (`supporting_codes/run_e10_cpu_clean.sh`, started 19:53): `out/e10_patience/cpu_clean/`, 16 runs, 4 at a time (2 per socket), starting at load 0.34. Clean speed-ups (`speedup_vs_cpu_clean`) are added when it finishes; the speed-ups above are still the under-load ones.
+**CPU rerun on an idle machine** (`supporting_codes/run_e10_cpu_clean.sh`, 2026-12-08 19:53 to 2026-12-09 01:11): `out/e10_patience/cpu_clean/`, 16/16 runs complete (rc=0, 4 at a time, 2 per socket on cores 0,1,16,17), starting at load 0.34 with 0% other-user CPU across all 32 10-minute samples (`logs/e10_cpu_clean_load.log`). `compare_patience.py` and `make_paper_tables.py` recomputed `out/paper/e10_{table.csv,table.md,identity.csv,per_run.csv}` and `PAPER_RESULTS.md` with `speedup_vs_cpu_clean` next to `speedup_vs_cpu_solve`.
