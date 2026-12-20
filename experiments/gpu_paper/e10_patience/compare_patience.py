@@ -3,7 +3,7 @@ e10 comparison -- per PDN and arm: mean time per run under early stopping, evalu
 best count, best cost; speed-up over cpu_solve (runs with equal evaluation counts only); identity per run against cpu_solve (same evaluation count, best cost to 1e-9 relative).
 Also the GPU-resident PSO arms of e10b (out/e10b_fused_patience/runs.csv: torch / fused / fused_screen, own PSO variant
 c1 = c2 = 2.0 -- compared only with each other).
-Outputs: out/e10_patience/{per_run.csv, table.csv, table.md, identity.csv}
+Outputs: out/<E10_OUTROOT, default e10_patience>/{per_run.csv, table.csv, table.md, identity.csv (vs cpu_solve), identity_clean.csv (vs cpu_clean)}
 """
 import glob
 import json
@@ -54,17 +54,27 @@ except Exception:
     md = piv.round(3).to_string()
 open(os.path.join(OUT, "table.md"), "w").write(
     f"e10: early stopping (patience; no target), AllCPU PSO, mean wall time per run (all runs) and speed-up over cpu_solve (runs with the same evaluation count as cpu_solve)\n\n{md}\n")
-ident = []
-c = df[df.arm == "cpu_solve"].set_index(["pdn", "swarm", "run"])
-for arm in sorted(set(df.arm) - {"cpu_solve"}):
-    g = df[df.arm == arm].set_index(["pdn", "swarm", "run"])
-    for k in c.index.intersection(g.index):
-        a, b = c.loc[k], g.loc[k]
-        ident.append(dict(arm=arm, pdn=k[0], swarm=k[1], run=k[2], same_evals=bool(a.evals == b.evals),
-                          rel_best=float(abs(a.best - b.best) / max(abs(a.best), 1e-30))))
-        ident[-1]["match"] = ident[-1]["same_evals"] and ident[-1]["rel_best"] <= 1e-9
-idf = pd.DataFrame(ident)
+def identity(base):
+    """per run: same evaluation count and best cost within 1e-9 relative, against the CPU arm `base`"""
+    rows = []
+    c = df[df.arm == base].set_index(["pdn", "swarm", "run"])
+    for arm in sorted(set(df.arm) - {base}):
+        g = df[df.arm == arm].set_index(["pdn", "swarm", "run"])
+        for k in c.index.intersection(g.index):
+            a, b = c.loc[k], g.loc[k]
+            rows.append(dict(arm=arm, pdn=k[0], swarm=k[1], run=k[2], same_evals=bool(a.evals == b.evals),
+                             rel_best=float(abs(a.best - b.best) / max(abs(a.best), 1e-30))))
+            rows[-1]["match"] = rows[-1]["same_evals"] and rows[-1]["rel_best"] <= 1e-9
+    return pd.DataFrame(rows)
+
+
+# identity.csv: against cpu_solve, as before (e10). identity_clean.csv: against cpu_clean, the only CPU arm in e13 and for PDN 4 run 5.
+idf = identity("cpu_solve")
 idf.to_csv(os.path.join(OUT, "identity.csv"), index=False)
+idc = identity("cpu_clean")
+idc.to_csv(os.path.join(OUT, "identity_clean.csv"), index=False)
 print(t.round(4).to_string())
-if len(idf):
-    print(idf.groupby(["arm", "pdn"])[["same_evals", "match"]].agg(["sum", "count"]).to_string())
+for name, d in (("vs cpu_solve", idf), ("vs cpu_clean", idc)):
+    if len(d):
+        print(name)
+        print(d.groupby(["arm", "pdn"])[["same_evals", "match"]].agg(["sum", "count"]).to_string())
