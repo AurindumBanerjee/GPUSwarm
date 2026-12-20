@@ -47,6 +47,10 @@ def _setup(pdn, swarm):
     import allcpu_pdns as AP
     P, I = (int(x) for x in swarm.split("x"))
     cell = AP.Cell(pdn, n_particles=P, n_iters=I)
+    if hasattr(cell.core, "_mask_cache"):
+        cell.core._mask_cache.clear()
+    # the e10 stop rule (run_patience.prep): AllCPU defaults are no patience and a 1800 s limit, which would truncate the serial runs
+    cell.core.PATIENCE, cell.core.PATIENCE_TOL, cell.core.TIME_LIMIT_S = 6, 1e-3, 1e9
     band = G.default_band(cell.core.BANDS)
     cell.select_band(band)
     return G, cell, band
