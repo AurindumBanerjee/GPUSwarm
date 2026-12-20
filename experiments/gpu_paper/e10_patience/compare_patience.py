@@ -15,7 +15,7 @@ import numpy as np                     # noqa: E402
 import pandas as pd                    # noqa: E402
 import gp_common as G                  # noqa: E402
 
-OUT = G.outdir("e10_patience")
+OUT = G.outdir(os.environ.get("E10_OUTROOT", "e10_patience"))
 rows = []
 for f in glob.glob(os.path.join(OUT, "*", "*", "*", "results_long.jsonl")):
     arm, swarm, pdn = f.split(os.sep)[-4:-1]

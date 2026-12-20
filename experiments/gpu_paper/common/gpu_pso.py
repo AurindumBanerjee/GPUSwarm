@@ -18,6 +18,7 @@ Evaluators: 'torch' (gp_common.torch_cost), 'fused' (common/fused.py, CuPy), 'fu
 'fused_screen' (two-pass screening: fused kernel on a frequency subset, full fused kernel only where the bound is below pbest; eager only).
 Optional GPU hash cache (common/gpu_hash.py) in eager mode: cache=True.
 """
+import os
 import time
 
 import numpy as np
@@ -25,7 +26,9 @@ import torch
 
 from gp_common import DEV, BIG, sync, torch_cost
 
-W_MAX, W_MIN, C1, C2 = 0.9, 0.4, 2.0, 2.0
+W_MAX, W_MIN = 0.9, 0.4
+C1 = float(os.environ.get("GPU_PSO_C1", "2.0"))     # e13: env override; default 2.0 = e7/e10b behaviour
+C2 = float(os.environ.get("GPU_PSO_C2", "2.0"))
 GRAPH_KMAX_TORCH = 16          # largest capacitor count whose torch-evaluator step can be captured in a CUDA graph (k = 17 fails)
 
 

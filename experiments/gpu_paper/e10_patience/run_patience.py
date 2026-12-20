@@ -53,7 +53,7 @@ def out_dir(arm, swarm, pdn):
     import gp_common as G
     if arm == "cpu_solve":                                     # E10_SUBDIR keeps a CPU rerun apart, e.g. cpu_clean
         arm = os.environ.get("E10_SUBDIR") or arm
-    return os.path.join(G.OUT, "e10_patience", arm, swarm, pdn)
+    return os.path.join(G.OUT, os.environ.get("E10_OUTROOT", "e10_patience"), arm, swarm, pdn)   # e13 uses its own root
 
 
 def done_runs(path):
@@ -74,6 +74,8 @@ def prep(pdn, swarm):
     core.N_PARTICLES, core.N_ITERATIONS = P, I
     core.PATIENCE, core.PATIENCE_TOL = args.patience, args.patience_tol
     core.TIME_LIMIT_S = 1e9
+    if os.environ.get("E10_C"):                  # e13: override c1 = c2 (AllCPU default 1.5)
+        core.C1 = core.C2 = float(os.environ["E10_C"])
     band = G.default_band(core.BANDS)
     cell.select_band(band)                       # installs RANK_BAND and (PDN 3) the rail weights; levels are not used
     return cell, core, band
