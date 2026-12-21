@@ -8,7 +8,11 @@ Results are consumed in particle order, so the trajectory, best cost and evaluat
 (checked and reported as same_trajectory). Speedup = wall(W=1) / wall(W).
 
   python run_cpu_scaling.py --pdns pdn1,pdn2,pdn3,pdn4 --workers 1,2,4,8,16,32 --runs 1
-Resumable: (pdn, run, W) already in results.jsonl is skipped.
+  python run_cpu_scaling.py --swarm 200x40 --pdns pdn1,pdn2                       # bigger swarm, full searches
+  python run_cpu_scaling.py --swarm 200x40 --pdns pdn3,pdn4 --max-caps 6          # bigger swarm, first 6 capacitor counts
+Each (swarm, max-caps) setting is a "tag" (50x15, 200x40, 200x40_c6); W = 1 of the same tag is the speed-up reference.
+With 200 particles the speed-up ceiling is 200 / ceil(200 / W) (28.6x on 32 cores), against 25x for 50 particles.
+Resumable: (tag, pdn, run, W) already in results.jsonl is skipped (old records without a tag count as 50x15).
 Outputs: out/e12_cpu_scaling/{results.jsonl, scaling.csv, speedup.png, runs/...}
 """
 import argparse
@@ -31,6 +35,7 @@ ap.add_argument("--workers", default="1,2,4,8,16,32")
 ap.add_argument("--runs", type=int, default=1, help="run ids 1..runs")
 ap.add_argument("--swarm", default="50x15")
 ap.add_argument("--method", default="solve")
+ap.add_argument("--max-caps", type=int, default=None, help="stop after this many capacitor counts (bounds the 200x40 runs on PDN 3/4)")
 ap.add_argument("--cores", default="", help="comma list of logical CPUs, one per physical core (default 0..31)")
 args = ap.parse_args()
 
@@ -115,7 +120,7 @@ def done(path):
             try:
                 r = json.loads(line)
                 if "workers" in r and "error" not in r:
-                    ks.add((r["pdn"], r["run"], r["workers"]))
+                    ks.add((r.get("tag", "50x15"), r["pdn"], r["run"], r["workers"]))
             except Exception:
                 pass
     return ks
@@ -130,29 +135,32 @@ if __name__ == "__main__":
     if not os.path.exists(JL):
         G0.write_jsonl(JL, {"env": G0.env_info(), "args": vars(args)})
     have = done(JL)
+    TAG = args.swarm + (f"_c{args.max_caps}" if args.max_caps else "")
     _pin(cores[0])
     for pdn in args.pdns.split(","):
         for run in range(1, args.runs + 1):
             for W in Ws:
-                if (pdn, run, W) in have:
-                    print(f"[e12] skip {pdn} run {run} W={W}", flush=True)
+                if (TAG, pdn, run, W) in have:
+                    print(f"[e12] skip {TAG} {pdn} run {run} W={W}", flush=True)
                     continue
                 G, cell, band = _setup(pdn, args.swarm)
                 pool = None
                 try:
                     if W > 1:
                         pool = ProcPool(W, pdn, args.swarm, args.method, cores)
-                    rd = os.path.join(OUT, "runs", pdn, f"W{W}")
+                    rd = os.path.join(OUT, "runs", pdn, f"W{W}") if TAG == "50x15" else os.path.join(OUT, "runs", TAG, pdn, f"W{W}")
                     t0 = time.perf_counter()
                     r = cell.core.run_pso(cell.prob, args.method, run, os.path.join(rd, f"run_{run}"),
-                                          os.path.join(rd, "results_long.jsonl"), pool=pool, out_root=rd, level="patience")
+                                          os.path.join(rd, "results_long.jsonl"), pool=pool, out_root=rd, level="patience",
+                                          max_caps=args.max_caps)
                     wall = time.perf_counter() - t0
-                    rec = dict(pdn=pdn, run=run, workers=W, method=args.method, swarm=args.swarm, wall_s=wall,
+                    rec = dict(tag=TAG, pdn=pdn, run=run, workers=W, method=args.method, swarm=args.swarm,
+                               max_caps=args.max_caps, wall_s=wall,
                                pso_wall_s=r.get("total_wall_time_s"), best_cost=r.get("best_cost"),
                                best_n_caps=r.get("best_n_caps"), evals=r.get("n_fitness_evals"))
                 except Exception as e:
                     traceback.print_exc()
-                    rec = dict(pdn=pdn, run=run, workers=W, error=str(e)[:300])
+                    rec = dict(tag=TAG, pdn=pdn, run=run, workers=W, error=str(e)[:300])
                 finally:
                     if pool:
                         pool.shutdown()
@@ -165,34 +173,45 @@ if __name__ == "__main__":
     df = pd.DataFrame([r for r in rows if "workers" in r and "error" not in r])
     if df.empty:
         sys.exit(0)
-    base = df[df.workers == 1].set_index(["pdn", "run"])
+    if "tag" not in df:
+        df["tag"] = "50x15"
+    df["tag"] = df["tag"].fillna("50x15")
+    base = df[df.workers == 1].set_index(["tag", "pdn", "run"])
     def ref(r, col):
-        k = (r.pdn, r.run)
+        k = (r.tag, r.pdn, r.run)
         return base.loc[k, col] if k in base.index else float("nan")
     df["speedup"] = df.apply(lambda r: ref(r, "wall_s") / r.wall_s, axis=1)
     df["efficiency"] = df.speedup / df.workers
     df["same_trajectory"] = df.apply(lambda r: ref(r, "evals") == r.evals and ref(r, "best_cost") == r.best_cost, axis=1)
-    df.sort_values(["pdn", "run", "workers"]).to_csv(os.path.join(OUT, "scaling.csv"), index=False)
-    print(df.groupby(["pdn", "workers"])[["wall_s", "speedup", "efficiency", "same_trajectory"]]
+    P = df.tag.str.split("x").str[0].astype(int)
+    df["ceiling"] = P / -(-P // df.workers)                     # particles / particles on the busiest worker
+    df.sort_values(["tag", "pdn", "run", "workers"]).to_csv(os.path.join(OUT, "scaling.csv"), index=False)
+    print(df.groupby(["tag", "pdn", "workers"])[["wall_s", "speedup", "efficiency", "same_trajectory"]]
           .agg({"wall_s": "mean", "speedup": "mean", "efficiency": "mean", "same_trajectory": "all"}).to_string())
     try:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        fig, ax = plt.subplots(figsize=(4.2, 3.2))
         Wall = sorted(df.workers.unique())
-        ax.plot(Wall, Wall, "k--", lw=0.8, label="ideal")
-        for pdn, d in df.groupby("pdn"):
-            s = d.groupby("workers").speedup.mean()
-            ax.plot(s.index, s.values, marker="o", label=pdn.upper().replace("PDN", "PDN "))
-        ax.set_xscale("log", base=2)
-        ax.set_yscale("log", base=2)
-        ax.set_xticks(Wall)
-        ax.set_xticklabels([str(w) for w in Wall])
-        ax.set_xlabel("CPU cores")
-        ax.set_ylabel("speedup over 1 core")
-        ax.legend(fontsize=7)
-        ax.grid(alpha=0.3)
+        tags = sorted(df.tag.unique())
+        fig, axs = plt.subplots(1, len(tags), figsize=(4.2 * len(tags), 3.2), squeeze=False)
+        for ax, tag in zip(axs[0], tags):
+            dt = df[df.tag == tag]
+            ax.plot(Wall, Wall, "k--", lw=0.8, label="ideal")
+            c = dt.groupby("workers").ceiling.first()
+            ax.plot(c.index, c.values, "k:", lw=0.8, label="particle ceiling")
+            for pdn, d in dt.groupby("pdn"):
+                s = d.groupby("workers").speedup.mean()
+                ax.plot(s.index, s.values, marker="o", label=pdn.upper().replace("PDN", "PDN "))
+            ax.set_xscale("log", base=2)
+            ax.set_yscale("log", base=2)
+            ax.set_xticks(Wall)
+            ax.set_xticklabels([str(w) for w in Wall])
+            ax.set_title(tag)
+            ax.set_xlabel("CPU cores")
+            ax.set_ylabel("speedup over 1 core")
+            ax.legend(fontsize=7)
+            ax.grid(alpha=0.3)
         fig.tight_layout()
         fig.savefig(os.path.join(OUT, "speedup.png"), dpi=200)
     except Exception:
