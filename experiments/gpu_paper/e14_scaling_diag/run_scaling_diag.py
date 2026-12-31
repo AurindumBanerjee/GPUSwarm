@@ -106,6 +106,7 @@ def summary(OUT):
             f["slow_" + c[2:]] = [f[c][i] / ref(i, c) for i in f.index]
         if "perf_cycles" in f:
             f["ipc"] = f.perf_instructions / f.perf_cycles
+        if "perf_LLC-load-misses" in f and "perf_LLC-store-misses" in f:     # not counted on every machine
             f["llc_miss_per_kinstr"] = 1e3 * (f["perf_LLC-load-misses"] + f["perf_LLC-store-misses"]) / f.perf_instructions
         f.reset_index().to_csv(os.path.join(OUT, "free_summary.csv"), index=False)
         for (pdn, kind, pl, W) in f.index:
