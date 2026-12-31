@@ -5,7 +5,7 @@ Each job is one complete early-stopping PSO run (AllCPU run_pso, same seeds/swar
 W = 1: serial, no pool (the clean single-core reference). W > 1: each iteration's swarm is split into W contiguous
 chunks and scored by W persistent worker processes, each pinned to its own physical core with BLAS = 1 thread.
 Results are consumed in particle order, so the trajectory, best cost and evaluation count must match W = 1 exactly
-(checked and reported as same_trajectory). Speedup = wall(W=1) / wall(W).
+(checked and reported as same_trajectory). Speedup = search time(W=1) / search time(W), without the plots written afterwards.
 
   python run_cpu_scaling.py --pdns pdn1,pdn2,pdn3,pdn4 --workers 1,2,4,8,16,32 --runs 1
   python run_cpu_scaling.py --swarm 200x40 --pdns pdn1,pdn2                       # bigger swarm, full searches
@@ -180,14 +180,15 @@ if __name__ == "__main__":
     def ref(r, col):
         k = (r.tag, r.pdn, r.run)
         return base.loc[k, col] if k in base.index else float("nan")
-    df["speedup"] = df.apply(lambda r: ref(r, "wall_s") / r.wall_s, axis=1)
+    # search time only: wall_s also contains the plots run_pso writes after the search (1.3-5.7 s, found 2026-12-31)
+    df["speedup"] = df.apply(lambda r: ref(r, "pso_wall_s") / r.pso_wall_s, axis=1)
     df["efficiency"] = df.speedup / df.workers
     df["same_trajectory"] = df.apply(lambda r: ref(r, "evals") == r.evals and ref(r, "best_cost") == r.best_cost, axis=1)
     P = df.tag.str.split("x").str[0].astype(int)
     df["ceiling"] = P / -(-P // df.workers)                     # particles / particles on the busiest worker
     df.sort_values(["tag", "pdn", "run", "workers"]).to_csv(os.path.join(OUT, "scaling.csv"), index=False)
-    print(df.groupby(["tag", "pdn", "workers"])[["wall_s", "speedup", "efficiency", "same_trajectory"]]
-          .agg({"wall_s": "mean", "speedup": "mean", "efficiency": "mean", "same_trajectory": "all"}).to_string())
+    print(df.groupby(["tag", "pdn", "workers"])[["pso_wall_s", "speedup", "efficiency", "same_trajectory"]]
+          .agg({"pso_wall_s": "mean", "speedup": "mean", "efficiency": "mean", "same_trajectory": "all"}).to_string())
     try:
         import matplotlib
         matplotlib.use("Agg")
